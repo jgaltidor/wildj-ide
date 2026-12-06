@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`wildj-ide`: IDE plugins for refactoring Java generics by inferring wildcards, built on `wildj` (`../wildj`, private), which reimplements VarJ's analysis on Eclipse JDT. Eclipse first, then VS Code through jdt.ls, from this one repository. First target: source written in Java 11 or older, the same as wildj.
+`wildj-ide`: IDE plugins for refactoring Java generics by inferring wildcards, built on `wildj` (`../wildj`, private), which reimplements VarJ's analysis on Eclipse JDT. Eclipse first, then VS Code through jdt.ls, from this one repository. First target: the features of Java 7 and older, which wildj and VarJ refactor well, in projects at any source level up to 11 (wildj gives up rewrites involving Java 8+ features).
 
-**Status:** Phase 0 (the repository and the plan). Nothing builds yet: Phase 1, the Tycho build, needs wildj's Phase 7c (its OSGi bundle in Maven local), and Phase 2, the adapter, its 7b (an API for `CompilationUnit`s with bindings). See `docs/roadmap.md`.
+**Status:** Phase 0 (the repository and the plan). Nothing builds yet: Phase 1, the Tycho build, needs wildj's Phase 7a (its OSGi bundle in Maven local), and Phase 2, the adapter, its 7b (an API for `CompilationUnit`s with bindings). See `docs/roadmap.md`.
 
 ## The roadmap
 
