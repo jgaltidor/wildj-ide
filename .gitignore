@@ -1,0 +1,17 @@
+# Maven / Tycho
+target/
+.polyglot.*
+
+# IDEs (Eclipse PDE projects keep .project, .classpath and .settings/ in git:
+# add them per bundle when the bundles come)
+.idea/
+*.iml
+bin/
+.vscode/
+
+# VS Code extension (later)
+node_modules/
+*.vsix
+
+# macOS
+.DS_Store
