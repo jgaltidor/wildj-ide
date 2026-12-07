@@ -26,6 +26,10 @@
   <properties>
     <tycho.version>5.0.4</tycho.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- The tests tagged libraries (the paper's libraries) take minutes: the libraries profile runs them alone. -->
+    <tests.excludedGroups>libraries</tests.excludedGroups>
+    <tests.groups></tests.groups>
+    <ui.tests.skip>false</ui.tests.skip>
   </properties>
 
   <modules>
@@ -113,4 +117,19 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!--
+      mvn verify -Plibraries (with JDK7_RT set): only the core tests tagged
+      libraries, which import the paper's libraries; no UI tests.
+    -->
+    <profile>
+      <id>libraries</id>
+      <properties>
+        <tests.excludedGroups></tests.excludedGroups>
+        <tests.groups>libraries</tests.groups>
+        <ui.tests.skip>true</ui.tests.skip>
+      </properties>
+    </profile>
+  </profiles>
 </project>
