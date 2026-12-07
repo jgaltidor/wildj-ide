@@ -25,7 +25,7 @@ wildj makes 3 edits, all in `Shelter.java`, from the method signatures alone:
 | `adopt` | `Sink<Cat> home` | `Sink<? super Cat> home` |
 | `move` | `Sink<Cat> to` | `Sink<? super Cat> to` |
 
-After them, `count` also accepts a `Source<Cat>`, and `adopt` and `move` also accept a `Sink<Animal>` or a `Sink<Object>`. Callers that compiled before still compile.
+After them, `count` also accepts a `Source<Cat>`, and `adopt` and `move` also accept a `Sink<Animal>` or a `Sink<Object>`. Callers that compiled before still compile. The project compiles with Eclipse's compiler before and after the edits (and with javac); `SampleProjectTest` checks it, so the sample can be used to check that the plugin turns Eclipse-compilable code into Eclipse-compilable code. Keep it that way: code that hits a difference between Eclipse's compiler and javac goes in `docs/ecj-examples/`, not here.
 
 Two parameters keep their types:
 - **`swap`'s `Box<Animal> box`.** `Box` is invariant: no wildcard would let `swap` both read and write it.

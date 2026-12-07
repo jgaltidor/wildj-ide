@@ -89,6 +89,8 @@ Eclipse may show a warning that no JRE strictly compatible with JavaSE-11 is ins
 
 4. Click **OK**.
 
+If other projects in the workspace depend on the one you selected, the analysis covers them too, because a change to a public declaration can break the code that uses it, and the dialog says how many it covered. Edits can then fall in those projects as well.
+
 The command is in the menu only when exactly one Java project is selected, and it is greyed out for anything else. If the project has compile errors, the dialog says so too: errors can hide uses from the analysis.
 
 You can run it on any Java project in your workspace the same way.
