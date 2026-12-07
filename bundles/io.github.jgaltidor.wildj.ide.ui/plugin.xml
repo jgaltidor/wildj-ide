@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <!--
+     Phase 1's command: runs wildj on the selected Java project and reports
+     how many edits it would make, to show wildj runs inside Eclipse on the
+     IDE's JDT. Phase 3 replaces it with the refactoring.
+   -->
+   <!--
+     A Java project: the Package Explorer shows it as an IJavaProject, the
+     Project Explorer as an IProject with the Java nature.
+   -->
+   <extension point="org.eclipse.core.expressions.definitions">
+      <definition id="io.github.jgaltidor.wildj.ide.ui.isJavaProject">
+         <or>
+            <adapt type="org.eclipse.jdt.core.IJavaProject"/>
+            <adapt type="org.eclipse.core.resources.IProject">
+               <test property="org.eclipse.core.resources.projectNature"
+                     value="org.eclipse.jdt.core.javanature"/>
+            </adapt>
+         </or>
+      </definition>
+   </extension>
+   <extension point="org.eclipse.ui.commands">
+      <command
+            id="io.github.jgaltidor.wildj.ide.ui.countRewrites"
+            name="Count Wildcard Rewrites"
+            description="Runs wildj on the selected Java project and reports how many wildcards it would add or generalize, without changing anything.">
+      </command>
+   </extension>
+   <extension point="org.eclipse.ui.handlers">
+      <handler
+            class="io.github.jgaltidor.wildj.ide.ui.CountRewritesHandler"
+            commandId="io.github.jgaltidor.wildj.ide.ui.countRewrites">
+         <enabledWhen>
+            <with variable="selection">
+               <count value="1"/>
+               <iterate>
+                  <reference definitionId="io.github.jgaltidor.wildj.ide.ui.isJavaProject"/>
+               </iterate>
+            </with>
+         </enabledWhen>
+      </handler>
+   </extension>
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
+         <command commandId="io.github.jgaltidor.wildj.ide.ui.countRewrites">
+            <visibleWhen checkEnabled="false">
+               <with variable="selection">
+                  <count value="1"/>
+                  <iterate>
+                     <reference definitionId="io.github.jgaltidor.wildj.ide.ui.isJavaProject"/>
+                  </iterate>
+               </with>
+            </visibleWhen>
+         </command>
+      </menuContribution>
+   </extension>
+</plugin>

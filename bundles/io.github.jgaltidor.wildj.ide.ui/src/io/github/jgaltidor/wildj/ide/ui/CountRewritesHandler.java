@@ -1,0 +1,84 @@
+package io.github.jgaltidor.wildj.ide.ui;
+
+import org.eclipse.core.commands.AbstractHandler;
+import org.eclipse.core.commands.ExecutionEvent;
+import org.eclipse.core.resources.IProject;
+import org.eclipse.core.runtime.Adapters;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.viewers.IStructuredSelection;
+import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.handlers.HandlerUtil;
+
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
+import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
+import io.github.jgaltidor.wildj.ide.core.ProjectAnalysis;
+
+/**
+ * Runs wildj on the selected Java project in a job and reports how many
+ * edits it would make; changes nothing. Phase 1's command, which shows that
+ * wildj runs inside Eclipse on the IDE's JDT.
+ */
+public final class CountRewritesHandler extends AbstractHandler {
+
+    private static final String TITLE = "Count Wildcard Rewrites";
+
+    @Override
+    public Object execute(ExecutionEvent event) {
+        IJavaProject project = javaProject(HandlerUtil.getCurrentStructuredSelection(event));
+        if (project == null) {
+            return null;
+        }
+        Job job = Job.create("wildj: analyzing " + project.getElementName(), monitor -> {
+            try {
+                RewriteResult result = ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, monitor);
+                show(message(project, result));
+                return Status.OK_STATUS;
+            } catch (CoreException e) {
+                return Status.error("wildj couldn't analyze " + project.getElementName(), e);
+            }
+        });
+        job.setUser(true);
+        job.schedule();
+        return null;
+    }
+
+    private static IJavaProject javaProject(IStructuredSelection selection) {
+        if (selection.size() != 1) {
+            return null;
+        }
+        Object element = selection.getFirstElement();
+        IJavaProject javaProject = Adapters.adapt(element, IJavaProject.class);
+        if (javaProject != null) {
+            return javaProject;
+        }
+        IProject project = Adapters.adapt(element, IProject.class);
+        return project != null ? JavaCore.create(project) : null;
+    }
+
+    static String message(IJavaProject project, RewriteResult result) {
+        long files = result.edits().stream().map(e -> e.file()).distinct().count();
+        StringBuilder message = new StringBuilder();
+        message.append(project.getElementName()).append(": wildj would make ")
+                .append(plural(result.edits().size(), "edit")).append(" in ")
+                .append(plural(files, "file")).append(", from signatures only. Nothing was changed.");
+        if (!result.problems().isEmpty()) {
+            message.append("\n\nThe project has ").append(plural(result.problems().size(), "compile error"))
+                    .append(", which can make the analysis miss uses.");
+        }
+        return message.toString();
+    }
+
+    private static String plural(long n, String noun) {
+        return n + " " + noun + (n == 1 ? "" : "s");
+    }
+
+    private static void show(String message) {
+        PlatformUI.getWorkbench().getDisplay().asyncExec(() -> MessageDialog.openInformation(
+                PlatformUI.getWorkbench().getModalDialogShellProvider().getShell(), TITLE, message));
+    }
+}
