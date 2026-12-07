@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <!-- So the refactoring history can store "Generalize Types with Wildcards" and run it again. -->
+   <extension point="org.eclipse.ltk.core.refactoring.refactoringContributions">
+      <contribution
+            class="io.github.jgaltidor.wildj.ide.core.GeneralizeTypesContribution"
+            id="io.github.jgaltidor.wildj.ide.generalizeTypes">
+      </contribution>
+   </extension>
+</plugin>

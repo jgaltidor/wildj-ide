@@ -16,7 +16,10 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.ltk.core.refactoring.Change;
+import org.eclipse.ltk.core.refactoring.ChangeDescriptor;
 import org.eclipse.ltk.core.refactoring.CompositeChange;
+import org.eclipse.ltk.core.refactoring.RefactoringChangeDescriptor;
+import org.eclipse.ltk.core.refactoring.RefactoringDescriptor;
 import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 import org.eclipse.ltk.core.refactoring.TextFileChange;
 import org.eclipse.text.edits.MultiTextEdit;
@@ -47,11 +50,29 @@ public final class Changes {
      *                       (offsets would be stale), or can't be read
      */
     public static Change create(WorkspaceAnalysis.Result result) throws CoreException {
+        return create(result, null);
+    }
+
+    /**
+     * As {@link #create(WorkspaceAnalysis.Result)}, with the refactoring
+     * history's record of the refactoring: the change returns it from
+     * {@link Change#getDescriptor()}, which is what puts the refactoring in
+     * the history.
+     *
+     * @param descriptor the refactoring's descriptor, or null for none
+     */
+    public static Change create(WorkspaceAnalysis.Result result, RefactoringDescriptor descriptor)
+            throws CoreException {
         Map<Path, List<Edit>> byFile = new LinkedHashMap<>();
         for (Edit e : result.edits()) {
             byFile.computeIfAbsent(e.file(), f -> new ArrayList<>()).add(e);
         }
-        CompositeChange change = new CompositeChange(NAME);
+        CompositeChange change = new CompositeChange(NAME) {
+            @Override
+            public ChangeDescriptor getDescriptor() {
+                return descriptor == null ? null : new RefactoringChangeDescriptor(descriptor);
+            }
+        };
         for (Map.Entry<Path, List<Edit>> entry : byFile.entrySet()) {
             Path file = entry.getKey();
             ICompilationUnit unit = result.unit(file);
@@ -98,7 +119,9 @@ public final class Changes {
     /**
      * What the user should know before applying the edits: a warning per
      * compile error (errors can hide uses from the analysis, as wildj's
-     * command line warns), and information when nothing is to change.
+     * command line warns; LTK's wizard shows warnings before applying, and
+     * the user can continue), and a fatal error when nothing is to change (there
+     * is nothing to preview or apply).
      */
     public static RefactoringStatus status(WorkspaceAnalysis.Result result) {
         RefactoringStatus status = new RefactoringStatus();
@@ -122,7 +145,7 @@ public final class Changes {
                     + ": " + result.ecjErrors().get(0).message());
         }
         if (result.edits().isEmpty()) {
-            status.addInfo("No declaration in the selection can be generalized safely.");
+            status.addFatalError("No declaration in the selection can be generalized safely.");
         }
         return status;
     }

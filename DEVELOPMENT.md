@@ -34,8 +34,9 @@ wildj-ide/
   pom.xml                                                  parent and aggregator POM (Tycho)
   releng/io.github.jgaltidor.wildj.ide.target/             the target platform (.target file)
   bundles/io.github.jgaltidor.wildj.ide.core/              no UI: a JDT project → wildj's analysis
-  bundles/io.github.jgaltidor.wildj.ide.ui/                the Eclipse UI: menus, commands
+  bundles/io.github.jgaltidor.wildj.ide.ui/                the Eclipse UI: the menus and the wizard
   tests/io.github.jgaltidor.wildj.ide.core.tests/          headless tests of core
+  tests/io.github.jgaltidor.wildj.ide.ui.tests/            UI tests in a running workbench
   features/io.github.jgaltidor.wildj.ide.feature/          the feature: core, ui and wildj
   releng/io.github.jgaltidor.wildj.ide.site/               the p2 update site
   examples/sample-project/                                 a Maven project to try the plugin on (not built)
@@ -108,6 +109,8 @@ Three files make a bundle for Tycho:
 The code is in [section 4](#4-the-code).
 
 ### Step 6: the `ui` bundle and its command
+
+Phase 1's command, "Count Wildcard Rewrites", is described here because it is the simplest way to put a command in Eclipse; Phase 3 replaced it with the refactoring, whose menus need the older extension points ([section 4](#ui-the-menus-and-the-wizard)).
 
 The same three files, plus **`plugin.xml`**, which contributes to the Eclipse UI. Eclipse's UI separates *what* from *how* and *where*:
 
@@ -195,23 +198,33 @@ wildj's API for IDEs is `JdtSources` (wildj's `jdt` package): the IDE parses, an
 - **Edits must apply to the text that was analyzed.** Before building a file's change, `Changes` compares the text analyzed with the text the change will edit, and refuses if they differ. That text is the file's *buffer*, from `FileBuffers.getTextFileBufferManager()`: an open editor's document, or else the file. `TextFileChange` edits the buffer, not JDT's working copy. In a Java editor the two hold the same text, but a working copy that some other tool made needn't, so the check compares with the buffer (`ChangesTest` covers both cases).
 - `status(result)` is a `RefactoringStatus`: a warning per compile error (errors can hide uses from the analysis, as wildj's command line warns), information when rewrites were given up because ECJ would reject them, a warning if every edit was given up, and information when nothing can change. Phase 3's refactoring returns it from its condition checks.
 
-### `ui`: the command
+#### The refactoring
 
-**`CountRewritesHandler`** extends `AbstractHandler`; Eclipse calls `execute` on the UI thread when the user picks the command.
+An LTK refactoring is a `Refactoring` subclass with three steps, which LTK's wizard (or a test, or a refactoring script) calls in order: `checkInitialConditions` (cheap checks before the wizard's pages), `checkFinalConditions` (the real work, after the user's input) and `createChange`. LTK then previews the change, performs it, and puts its undo on the workbench's undo stack. A `RefactoringStatus` carries what the user should know: severities OK, INFO, WARNING, ERROR and FATAL. A FATAL status stops the refactoring. Otherwise the wizard shows the status in a dialog with **Continue**: after **Preview >**, any status that isn't OK (information included); after **OK** on the first page, WARNING and above (`RefactoringCore.getConditionCheckingFailedSeverity()`, fixed at WARNING; there is no preference for it).
 
-- It reads the selection (`HandlerUtil.getCurrentStructuredSelection(event)`) and finds the Java project: adapt to `IJavaProject`, or to `IProject` and wrap it with `JavaCore.create`. It runs `WorkspaceAnalysis` on the whole project, so the count includes the dependent projects' batches.
-- It must not run the analysis on the UI thread, which would freeze Eclipse. So it creates a **`Job`**, Eclipse's background task: `Job.create(name, monitor -> ...)`. `setUser(true)` shows the progress dialog (with a Run in Background button), and the monitor passed in is the one Cancel acts on. The job returns a status: `OK`, or an error status, which Eclipse logs and shows.
-- A dialog can be opened only from the UI thread, so the job hands the result back with `Display.asyncExec`, and opens `MessageDialog.openInformation` with the workbench's shell.
+**`GeneralizeTypesRefactoring`** (in `core`, so it runs headless too):
+- `checkInitialConditions` rejects a selection that is gone, spans several projects, or has no declarations (FATAL).
+- `checkFinalConditions` checks the selection again (it may have changed while the wizard was open, or since a history entry was recorded), runs `WorkspaceAnalysis` with the wizard's option (`setBodies`), builds the change (`Changes.create`; a file changed since the analysis is FATAL), and returns `Changes.status`: compile errors as warnings (the user can continue), FATAL when nothing can be generalized (there is nothing to preview).
+- `createChange` returns that change. Its `getDescriptor()` returns a **`GeneralizeTypesDescriptor`**, the refactoring history's record of it: the selected elements' JDT handle identifiers and the `bodies` option, as string arguments. **`GeneralizeTypesContribution`**, registered in `core`'s `plugin.xml` (`org.eclipse.ltk.core.refactoring.refactoringContributions`, under the refactoring's ID), reads such a record back into a descriptor, and a descriptor into a refactoring, so **Refactor > History...** shows it and refactoring scripts can run it again.
 
-### Where things go next
+### `ui`: the menus and the wizard
 
-Phase 3 replaces the command in `ui` with the refactoring: a `Refactoring` subclass whose `checkFinalConditions` runs `WorkspaceAnalysis` and returns `Changes.status`, whose `createChange` returns `Changes.create`, and a wizard with the options. LTK then gives the preview, undo and the refactoring history. See the roadmap.
+**`GeneralizeTypesWizard`** is a `RefactoringWizard` (dialog-based) with one page of its own, **`OptionsPage`** (a `UserInputWizardPage`: what will be analyzed, and **Analyze method bodies**, remembered in the bundle's dialog settings). LTK adds the preview page, and runs the condition checks with a progress bar in the wizard. `open` runs a `RefactoringWizardOpenOperation`, which checks the initial conditions first and shows a FATAL status in a dialog instead of the wizard. When the final conditions aren't OK (see above), LTK opens a separate modal status dialog with the wizard's title (**< Back**, **Continue** unless FATAL, **Cancel**); its **Cancel** closes the wizard too.
+
+**Where the refactoring appears**, and why it takes the older extension points (`plugin.xml` explains each, and `RefactoringUiTest` checks each):
+- **The main Refactor menu**: JDT builds it from an action set, and `org.eclipse.ui.menus` contributions don't reach it. So an action set (`org.eclipse.ui.actionSets`) declares JDT's Refactor menu again, by its ID, with its groups in JDT's order (action sets can be processed before JDT's, and Eclipse merges menus with the same ID), and puts the action in `typeGroup3`, before Generalize Declared Type and Infer Generic Type Arguments. `actionSetPartAssociations` shows it with the same parts as JDT's (the Package Explorer, the Java editor, the Java views).
+- **The Refactor submenu of Java elements' context menus**: JDT fills it from its action groups, and only `org.eclipse.ui.popupMenus` object contributions reach it, by path (`org.eclipse.jdt.ui.refactoring.menu/typeGroup3`).
+- **The Java editor's context menu**: JDT empties and refills the editor's Refactor submenu each time it opens, so nothing can be added there. A `viewerContribution` puts the action in the context menu itself, in `group.reorganize`, next to the Source and Refactor submenus.
+- A command (`org.eclipse.ui.commands`, in JDT's refactoring category) with **`GeneralizeTypesHandler`**, for key bindings and Quick Access.
+
+All the actions share **`GeneralizeTypesActionDelegate`** (one class can serve as a window, object and editor action delegate), which reads the part's selection and opens the wizard. **`SelectedElements`** turns a selection into Java elements: in a view, each element that adapts to a Java element (a Java project selected as a resource included); in a Java editor, the member around the caret (after reconciling the working copy, so new members count), or the file outside any member.
 
 ## 5. Building and testing
 
 - Prerequisite: `./gradlew publishToMavenLocal` in `../wildj`, again each time wildj changes. The tests also read wildj's and VarJ's test inputs from `../wildj` (with its `varj` submodule checked out); `-Dwildj.repo=<path>` points elsewhere.
 - `mvn verify` builds everything, runs the tests, and writes the update site. The first build downloads the target platform into `~/.m2/repository/p2` (minutes); later builds take about a minute. `mvn clean verify` starts from scratch.
-- To run only the tests' module and what it needs: `mvn verify -pl tests/io.github.jgaltidor.wildj.ide.core.tests -am`.
+- To run only the tests' module and what it needs: `mvn verify -pl tests/io.github.jgaltidor.wildj.ide.core.tests -am` (or `...ui.tests`).
+- The UI tests open an Eclipse window for a few seconds. Don't click in it or close it while they run: they drive its menus and dialogs, and a click can change what they find.
 - Test results: `tests/io.github.jgaltidor.wildj.ide.core.tests/target/surefire-reports`. The test runtime's log, if a bundle fails to start: `target/work/data/.metadata/.log` in the same module.
 
 The tests (`tests/io.github.jgaltidor.wildj.ide.core.tests`):
@@ -224,11 +237,12 @@ The tests (`tests/io.github.jgaltidor.wildj.ide.core.tests`):
 | `DependentProjectsTest` | Edits spanning two projects; batches that disagree, and the exclusion that makes them agree (a plain intersection would break a project); indirect dependents. Every case builds the projects before and after applying the edits. |
 | `SelectionTest` | Selected elements → `only` names (method, type, package, file, constructor, project, an empty package, two projects refused), and the edits they give. |
 | `ChangesTest` | The changes' structure (one `TextFileChange` per file, a group per edit named by its explanation, the preview); a file changed after the analysis is refused; an unsaved editor (its file buffer and working copy) is what's analyzed and changed; a working copy that isn't the buffer's text is refused; compile errors become warnings. |
+| `GeneralizeTypesRefactoringTest` | The refactoring through LTK without the UI: perform and undo; the bodies option; the history's descriptor, read back as the same refactoring, refused when its element is gone or its arguments are wrong, and recorded when the refactoring is performed; selections that are gone, empty or in two projects rejected; nothing to generalize is FATAL; a file changed before applying is refused. |
 | `SampleProjectTest` | `examples/sample-project` gets the 3 edits the user guide describes, the same as the command line's. |
 
 `TestProjects.create` makes a Java project in the test workspace: a project with the Java nature, a `src` folder, the running JRE, a source level, the given files, and the projects it requires. `javaFiles` reads a directory of inputs, placing each file by its `package` line; `build` runs a full workspace build and waits; `errors` reads the Java problem markers, as `file:line: message`. Applying a change in a test: `initializeValidationData`, `isValid`, then `perform`, each with a `NullProgressMonitor` (LTK's changes don't accept null).
 
-What isn't tested automatically yet: the UI (the menu and the dialog). UI tests need the UI harness (`useUIHarness=true`) and, on Linux CI, a virtual display; they come with the refactoring's wizard (Phase 3).
+The UI tests (`tests/io.github.jgaltidor.wildj.ide.ui.tests`, **`RefactoringUiTest`**) run in a real workbench: tycho-surefire's UI harness (`useUIHarness=true`, `useUIThread=true`, the application `org.eclipse.ui.ide.workbench`, with `org.eclipse.ui.ide.application` added to the test runtime; on macOS `-XstartOnFirstThread`, through the `macos` profile; on Linux CI they will need a virtual display). They check the refactoring is in the main Refactor menu (enabled, next to JDT's type refactorings, and no second Refactor menu), in the Package Explorer's Refactor submenu, and in the Java editor's context menu, which runs the wizard on the member at the caret, previews, applies and undoes; that compile errors are shown before the preview and **Continue** goes on; and that a second run shows LTK's status dialog, whose **< Back** returns to the options page. How they drive SWT: a menu is filled only when it is shown, so they send it `SWT.Show`; a modal dialog's `open` returns only when it closes, so a `Display.timerExec` poll finds the dialog's shell by title and presses its buttons (`SWT.Selection`) from inside its event loop; a dialog opened by a button in a dialog needs its own poll, set before the press.
 
 ## 6. Working on the plugin in Eclipse (PDE)
 
@@ -237,7 +251,7 @@ The Maven build is enough to build and test. To edit with code completion, debug
 1. **Import the projects.** **File > Import... > General > Existing Projects into Workspace > Next**. **Select root directory**: your `wildj-ide` clone. Check **Search for nested projects**, so it finds the modules' `.project` files. Leave `examples/sample-project` unchecked (it has no `.project` until imported as a Maven project anyway). **Finish**.
    (Importing as Maven projects would also work, through m2e's Tycho support, but it rewrites the `.project` files.)
 2. **Set the target platform.** Open `releng/io.github.jgaltidor.wildj.ide.target/io.github.jgaltidor.wildj.ide.target.target`. In the editor, wait while it resolves (the first time it downloads Eclipse 2026-09's bundles), then click **Set as Active Target Platform** (top right). Until then, the bundles show errors, because PDE compiles against the Eclipse you're running, which has no wildj.
-3. **Run a second Eclipse with the plugin.** Right-click `io.github.jgaltidor.wildj.ide.ui` > **Run As > Eclipse Application**. It starts a new Eclipse (the *runtime workbench*) with the workspace's bundles and the target platform, in its own workspace (`runtime-EclipseApplication`, next to yours). Import the sample project there (user guide, step 4) and run the command. **Debug As > Eclipse Application** does the same with the debugger: set a breakpoint in `CountRewritesHandler.execute`.
+3. **Run a second Eclipse with the plugin.** Right-click `io.github.jgaltidor.wildj.ide.ui` > **Run As > Eclipse Application**. It starts a new Eclipse (the *runtime workbench*) with the workspace's bundles and the target platform, in its own workspace (`runtime-EclipseApplication`, next to yours). Import the sample project there (user guide, step 4) and run the refactoring (step 5). **Debug As > Eclipse Application** does the same with the debugger: set a breakpoint in `GeneralizeTypesRefactoring.checkFinalConditions`.
 4. **Run the tests.** Right-click `io.github.jgaltidor.wildj.ide.core.tests` > **Run As > JUnit Plug-in Test**. In its launch configuration (**Run > Run Configurations...**), on the **Main** tab choose **Run an application: [No Application] - Headless Mode**, to match the Maven build. The tests also need the system properties `-Dwildj.examples=<wildj-ide>/examples -Dwildj.repo=<wildj>` (**Arguments** tab, **VM arguments**).
 
 PDE's editors: double-click `MANIFEST.MF` or `plugin.xml` to open the **Plug-in Manifest Editor**, whose tabs (Overview, Dependencies, Runtime, Extensions, MANIFEST.MF, plugin.xml) edit the same files with forms, and know each extension point's schema.
@@ -255,14 +269,16 @@ The builds hit these problems. Each is typical.
 | Phase 2: `releaseDocument ... is not visible` | `TextFileChange.getCurrentDocument` has a protected counterpart, so a caller can't release the document it acquired. | Read the buffer through `FileBuffers.getTextFileBufferManager()`: `connect`, `getTextFileBuffer(...).getDocument()`, `disconnect`. |
 | Phase 2: tests of a class deleted from the sources still ran, and failed | `mvn verify` without `clean` kept the old class files in `target/`. | `mvn clean verify` after removing or renaming classes. |
 | Phase 2: the workspace build had an error after applying edits that wildj's command line also makes, and that javac compiles | Eclipse builds with its own compiler, ECJ, which has a bug with nested generic calls on wildcard types. | Recorded in [`docs/ecj-differences.md`](docs/ecj-differences.md); the plugin now compiles its edits with ECJ and gives up what it rejects (`EcjCheck`). The lesson: check rewrites with the compiler the users build with, not only javac. |
+| Phase 3: a contribution to `menu:org.eclipse.jdt.ui.refactoring.menu` (`org.eclipse.ui.menus`) never appeared in the Refactor menus | JDT builds its Refactor menus with an action set and action groups, outside E4's menu contributions; the Java editor even refills its Refactor submenu each time it opens. | The older `actionSets` and `popupMenus` extension points, and the editor's context menu itself ([section 4](#ui-the-menus-and-the-wizard)). |
+| Phase 3: a UI test's dialog closed by itself, then `Widget is disposed` | Pressing **Preview >** with a FATAL final status opens a second modal dialog with the same title; the press blocked in its event loop, and nothing pressed its buttons. | A second `timerExec` poll for the status dialog, set before the press, which reads it and presses **< Back**. |
 | Bundle versions ended in `198002010000` | Tycho's default qualifier here was a fixed, reproducible time. Eclipse would then never see a new build as an update. | The `jgit` timestamp provider (step 3): the qualifier is the last commit's time. With uncommitted changes it falls back to the fixed time and warns `Working tree is dirty`; that's fine for local builds. |
 
-One more thing to know: wildj's bundle has the same version in every build (`0.1.0.SNAPSHOT`, from Gradle, with no qualifier), so reinstalling the update site doesn't replace an installed wildj. Uninstall the feature first (user guide, step 7), until wildj's bundle gets a qualifier or a release version.
+One more thing to know: wildj's bundle has the same version in every build (`0.1.0.SNAPSHOT`, from Gradle, with no qualifier), so reinstalling the update site doesn't replace an installed wildj. Uninstall the feature first (user guide, step 8), until wildj's bundle gets a qualifier or a release version.
 
 ## 8. Further reading
 
 - Tycho's documentation: https://tycho.eclipseprojects.io/doc/latest/ (the packaging types, target platforms, tycho-surefire).
 - Eclipse's help, at https://help.eclipse.org/latest/: the *Platform Plug-in Developer Guide* (commands, handlers, menus, jobs, the workspace), the *JDT Plug-in Developer Guide* (the Java model, `ASTParser`, bindings) and the *PDE Guide*. The Platform guide's reference section documents every extension point.
 - Lars Vogel's tutorials, at https://www.vogella.com/tutorials/: Eclipse plug-in development, and building with Maven Tycho.
-- LTK, for the refactoring in Phases 2 and 3: the article "The Language Toolkit: An API for Automated Refactorings in Eclipse-based IDEs", https://www.eclipse.org/articles/Article-LTK/ltk.html, and the `org.eclipse.ltk.core.refactoring` package in the Platform guide's API reference.
+- LTK, for the refactoring (Phases 2 and 3): the article "The Language Toolkit: An API for Automated Refactorings in Eclipse-based IDEs", https://www.eclipse.org/articles/Article-LTK/ltk.html, and the `org.eclipse.ltk.core.refactoring` package in the Platform guide's API reference.
 - OSGi bundles and manifests: the OSGi Core specification's module layer, https://docs.osgi.org/specification/.

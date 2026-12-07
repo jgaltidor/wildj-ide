@@ -2,17 +2,18 @@
 
 This guide installs the plugin into Eclipse and runs it on a small sample project, step by step.
 
-**What the plugin does today (Phase 1).** It has one command, **Count Wildcard Rewrites**. You run it on a Java project, and it reports how many wildcards wildj would add or generalize there. It changes nothing. The refactoring itself, with a preview of each edit, comes in Phases 2 and 3 (`docs/roadmap.md`). To see the edits themselves today, use wildj's command line on the same sources ([step 6](#6-see-the-edits-with-wildjs-command-line)).
+**What the plugin does.** It adds a refactoring, **Generalize Types with Wildcards**, to Eclipse's **Refactor** menus. You select a Java project, package, file, type or member and run it; it shows a preview of every wildcard it would add or generalize, with the reason each is safe, and applies them when you click **OK**. You can undo it as any Eclipse refactoring.
 
 Contents:
 1. [What you need](#1-what-you-need)
 2. [Build the update site](#2-build-the-update-site)
 3. [Install the plugin into Eclipse](#3-install-the-plugin-into-eclipse)
 4. [Import the sample project](#4-import-the-sample-project)
-5. [Run Count Wildcard Rewrites](#5-run-count-wildcard-rewrites)
-6. [See the edits with wildj's command line](#6-see-the-edits-with-wildjs-command-line)
-7. [Update or uninstall the plugin](#7-update-or-uninstall-the-plugin)
-8. [Troubleshooting](#8-troubleshooting)
+5. [Run the refactoring](#5-run-the-refactoring)
+6. [Undo it, and other ways to run it](#6-undo-it-and-other-ways-to-run-it)
+7. [Compare with wildj's command line](#7-compare-with-wildjs-command-line)
+8. [Update or uninstall the plugin](#8-update-or-uninstall-the-plugin)
+9. [Troubleshooting](#9-troubleshooting)
 
 In the paths below, `<wildj-ide>` is your clone of this repository (for example `~/Documents/mywork/repos/wildj-ide`), and `<wildj>` is your clone of wildj, next to it.
 
@@ -33,8 +34,8 @@ cd <wildj-ide>
 mvn verify
 ```
 
-- `./gradlew publishToMavenLocal` puts wildj's jar where the plugin's build looks for it (`~/.m2/repository`). Run it again whenever wildj changes. `installDist` builds wildj's command line, which step 6 uses.
-- `mvn verify` builds the plugin, runs its tests, and writes the update site. The first run downloads Eclipse's bundles and takes a few minutes; later runs take about a minute. It ends with `BUILD SUCCESS`.
+- `./gradlew publishToMavenLocal` puts wildj's jar where the plugin's build looks for it (`~/.m2/repository`). Run it again whenever wildj changes. `installDist` builds wildj's command line, which step 7 uses.
+- `mvn verify` builds the plugin, runs its tests, and writes the update site. The first run downloads Eclipse's bundles and takes a few minutes; later runs take about a minute and a half. The UI tests open an Eclipse window for a few seconds; leave it alone until it closes. It ends with `BUILD SUCCESS`.
 
 The update site is the folder
 
@@ -79,27 +80,44 @@ Open the **Package Explorer** if it isn't showing: **Window > Show View > Packag
 
 Eclipse may show a warning that no JRE strictly compatible with JavaSE-11 is installed. You can ignore it: the project compiles at Java 11 with a newer JDK, and the plugin uses the project's settings.
 
-## 5. Run Count Wildcard Rewrites
+## 5. Run the refactoring
 
-1. In the **Package Explorer**, right-click the project **wildj-sample** itself (the top node, not a package or a file).
-2. In the context menu, choose **Count Wildcard Rewrites**. It is near the bottom of the menu.
-3. The analysis runs in the background; for a project this small it takes a second. Then a dialog, **Count Wildcard Rewrites**, says:
+1. In the **Package Explorer**, right-click the project **wildj-sample** (the top node).
+2. In the context menu, choose **Refactor > Generalize Types with Wildcards...**. It is near the bottom of the **Refactor** submenu, just above **Infer Generic Type Arguments...**.
+   - The main menu has it too: select the project, then **Refactor > Generalize Types with Wildcards...** in the menu bar.
+3. The **Generalize Types with Wildcards** window opens. It says what the refactoring does, and has one option:
+   - **Analyze method bodies**: also infer from how method bodies use their parameters and variables, not only from signatures. Leave it unchecked for this sample; the plugin remembers your choice for next time.
+   
+   It has three buttons: **Preview >**, **Cancel** and **OK**.
+4. Click **Preview >**. The analysis runs, with a progress bar in the window; for this project it takes a second or two. The preview page shows:
+   - **Changes to be performed**: a tree with one file, **Shelter.java - wildj-sample/src/main/java/zoo**, and under it one line per edit, each with the change and its reason:
+     - `Source<Animal> -> Source<? extends Animal>: zoo.Source's T is covariant.`
+     - `Sink<Cat> -> Sink<? super Cat>: zoo.Sink's T is contravariant.` (twice: `adopt` and `move`)
+   - Below it, **Original Source** and **Refactored Source** side by side. Click a line in the tree to see that edit highlighted. Uncheck a line to leave that edit out.
+5. Click **OK**. Eclipse applies the edits and saves `Shelter.java`. Open it (double-click **Shelter.java** under **src/main/java > zoo**) to see `count(Source<? extends Animal> animals)`, `adopt(Sink<? super Cat> home, Cat cat)` and `move(Source<Cat> from, Sink<? super Cat> to)`.
 
-   > wildj-sample: wildj would make 3 edits in 1 file, from signatures only. Nothing was changed.
+Clicking **OK** on the first page, instead of **Preview >**, applies the edits without showing them.
 
-4. Click **OK**.
+**What else you may see:**
+- **The selection has no declarations to generalize**: a window with this message opens instead of the wizard, with only **Cancel**. Nothing changes.
+- **No declaration in the selection can be generalized safely**: after **Preview >**, a window with this message opens over the wizard, under **A fatal error occurred while performing the refactoring.** (Eclipse's wording for anything that stops a refactoring). Click **< Back** to return to the first page (to check **Analyze method bodies**, for example), or **Cancel** to close both windows. Nothing changes. For example, running it again on wildj-sample after step 5 says this: its edits are already made.
+- **Compile errors**: if the analyzed projects have compile errors, after **Preview >** (or **OK**) a window lists them as warnings under **The analyzed sources have N compile errors, which can hide uses from the analysis**, one line per error (file and line). Click **Continue** to see the preview anyway, **< Back** to return to the first page, or **Cancel** to close both windows and fix the errors first.
+- **Some rewrites were given up because Eclipse's compiler would reject the result**: wildj checks its rewrites with javac; the plugin also compiles them with Eclipse's compiler, which rejects some code javac accepts, and leaves those out (`docs/ecj-differences.md`). This note shows after **Preview >**, in a window with **Continue**, which goes on to the preview.
+- **"Shelter.java changed after it was analyzed"**: a file changed between the analysis and **OK** (you typed in an editor, for example). Nothing changes; run the refactoring again.
 
-If other projects in the workspace depend on the one you selected, the analysis covers them too, because a change to a public declaration can break the code that uses it, and the dialog says how many it covered. Edits can then fall in those projects as well.
+**What gets analyzed.** The selected project, and every workspace project that depends on it: a change to a public declaration can break code that uses it, so their uses are checked too, and edits can fall in those projects. The edits are limited to the selection (and to declarations it can't change without), so selecting one type or method changes only that part.
 
-wildj checks its rewrites with the Java compiler, javac. The plugin also compiles them with Eclipse's own compiler, which rejects some code javac accepts, and gives up those rewrites; the dialog then says that some rewrites were given up. That way the edits are checked against the compiler your Eclipse build uses.
+## 6. Undo it, and other ways to run it
 
-The command is in the menu only when exactly one Java project is selected, and it is greyed out for anything else. If the project has compile errors, the dialog says so too: errors can hide uses from the analysis.
+- **Undo**: **Edit > Undo Generalize Types with Wildcards** (Cmd+Z on macOS, Ctrl+Z elsewhere, with the Package Explorer or an editor active). All the edits are undone together, in every file. **Edit > Redo** applies them again.
+- **History**: **Refactor > History...** lists the refactoring with what it changed (the selected elements, and whether method bodies were analyzed).
+- **From the Java editor**: right-click inside a method, field or type and choose **Generalize Types with Wildcards...** in the context menu (just below **Refactor**, not inside it). It refactors the member around the cursor, or the whole file if the cursor is outside any member.
+- **On part of a project**: select packages, files, types, methods or fields in the Package Explorer (Cmd-click or Ctrl-click for several, all in one project) and choose **Refactor > Generalize Types with Wildcards...**.
+- **By key**: the refactoring has no key binding. To add one: **Eclipse > Settings** on macOS, **Window > Preferences** elsewhere, then **General > Keys**, search for **Generalize Types with Wildcards**, type a key in **Binding**, and click **Apply and Close**. Quick Access (Cmd+3 or Ctrl+3) also finds it by name.
 
-You can run it on any Java project in your workspace the same way.
+## 7. Compare with wildj's command line
 
-## 6. See the edits with wildj's command line
-
-The plugin makes the same edits as wildj's command line on the same sources (the tests check this). Until the plugin shows a preview, the command line lists them:
+The plugin makes the same edits as wildj's command line on the same sources (the tests check this). To see that on the sample, list the edits with the command line, on a copy:
 
 ```
 cd <wildj-ide>/examples/sample-project
@@ -143,7 +161,7 @@ Run the `diff` it suggests to see the three changes in `Shelter.java`:
 
 wildj writes rewritten copies and never changes the originals. `target/` is ignored by git, and `mvn clean` deletes it.
 
-## 7. Update or uninstall the plugin
+## 8. Update or uninstall the plugin
 
 **After you rebuild** (new commits in wildj-ide or wildj), the simplest way to get the new build is to uninstall and install again, because the wildj bundle keeps the same version (`0.1.0.SNAPSHOT`) in every build and Eclipse wouldn't replace it:
 
@@ -151,9 +169,9 @@ wildj writes rewritten copies and never changes the originals. `target/` is igno
 2. Select **wildj: Generalize Types with Wildcards** and click **Uninstall...**, then **Finish**, then **Restart Now**.
 3. Install again as in step 3. The update site entry from before is still in the **Work with:** list, so you can pick it there instead of adding it again.
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 - **`mvn verify` fails with "Could not resolve ... io.github.jgaltidor:wildj:0.1.0-SNAPSHOT"**: wildj isn't in Maven local. Run `./gradlew publishToMavenLocal` in `<wildj>`.
 - **The install says "Cannot complete the install because one or more required items could not be found", naming `org.eclipse.jdt.core`**: your Eclipse is older than 2026-09 or has no Java tools. The plugin needs JDT Core 3.47 or later.
-- **No Count Wildcard Rewrites in the context menu**: check that the plugin is installed (end of step 3), and that you right-clicked one Java project (the project's top node) in the Package Explorer or the Project Explorer.
+- **No Generalize Types with Wildcards in the Refactor menu**: check that the plugin is installed (end of step 3), and that you right-clicked a Java element (a Java project, package, file, type or member) in the Package Explorer. In the menu bar, **Refactor** has it when the Package Explorer, a Java editor or another Java view is active. In the Java editor, it is in the context menu itself, not in its **Refactor** submenu.
 - **Something failed**: errors go to Eclipse's error log, **Window > Show View > Other... > General > Error Log**.

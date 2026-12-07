@@ -8,7 +8,7 @@ First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, f
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how the plugin is built and how its code works, and the steps that created it.
 - [`docs/roadmap.md`](docs/roadmap.md): the plan, its phases and decisions.
 
-Status: the build works, with a first command ("Count Wildcard Rewrites" on a Java project) that runs wildj inside Eclipse and reports how many edits it would make. The refactoring itself comes in Phases 2 and 3 of the roadmap.
+Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. Next: checks on large real projects (the roadmap's Phase 4), then distribution and VS Code.
 
 ## Building
 

@@ -33,7 +33,7 @@ Two parameters keep their types:
 
 ## Trying it
 
-- In Eclipse: [`docs/user-guide.md`](../../docs/user-guide.md), steps 4 and 5. The plugin reports "3 edits in 1 file".
+- In Eclipse: [`docs/user-guide.md`](../../docs/user-guide.md), steps 4 and 5. **Refactor > Generalize Types with Wildcards...** on the project previews the 3 edits in `Shelter.java`.
 - With wildj's command line, from this folder (`target/` is ignored by git):
 
   ```

@@ -14,6 +14,8 @@
    </license>
    <requires>
       <import plugin="org.eclipse.jdt.core" version="3.47.0" match="compatible"/>
+      <import plugin="org.eclipse.jdt.ui"/>
+      <import plugin="org.eclipse.ltk.ui.refactoring"/>
       <import plugin="org.eclipse.ui"/>
    </requires>
    <plugin id="io.github.jgaltidor.wildj" version="0.0.0"/>
