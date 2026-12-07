@@ -47,6 +47,35 @@ final class TestProjects {
      */
     static IJavaProject create(String name, String sourceLevel, Map<String, String> files,
             IJavaProject... required) throws CoreException {
+        List<IClasspathEntry> classpath = new ArrayList<>();
+        classpath.add(JavaRuntime.getDefaultJREContainerEntry());
+        for (IJavaProject r : required) {
+            classpath.add(JavaCore.newProjectEntry(r.getPath()));
+        }
+        return create(name, sourceLevel, files, classpath);
+    }
+
+    /**
+     * A new Java project with a {@code src} folder holding {@code files}, as
+     * {@link #create(String, String, Map, IJavaProject...)} makes, with
+     * {@code classLibrary} (a jar such as JDK 7's {@code rt.jar}, as wildj's
+     * {@code --jdk} takes it) in place of the running JRE, and the jars
+     * {@code libraries} on its classpath.
+     */
+    static IJavaProject create(String name, String sourceLevel, Map<String, String> files, Path classLibrary,
+            List<Path> libraries) throws CoreException {
+        List<IClasspathEntry> classpath = new ArrayList<>();
+        for (Path jar : libraries) {
+            classpath.add(JavaCore.newLibraryEntry(new org.eclipse.core.runtime.Path(jar.toString()), null, null));
+        }
+        classpath.add(JavaCore.newLibraryEntry(new org.eclipse.core.runtime.Path(classLibrary.toString()), null,
+                null));
+        return create(name, sourceLevel, files, classpath);
+    }
+
+    /** A new project with {@code src} first on its classpath, then {@code entries}. */
+    private static IJavaProject create(String name, String sourceLevel, Map<String, String> files,
+            List<IClasspathEntry> entries) throws CoreException {
         IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
         IProject project = root.getProject(name);
         if (project.exists()) {
@@ -63,10 +92,7 @@ final class TestProjects {
         src.create(true, true, null);
         List<IClasspathEntry> classpath = new ArrayList<>();
         classpath.add(JavaCore.newSourceEntry(src.getFullPath()));
-        classpath.add(JavaRuntime.getDefaultJREContainerEntry());
-        for (IJavaProject r : required) {
-            classpath.add(JavaCore.newProjectEntry(r.getPath()));
-        }
+        classpath.addAll(entries);
         javaProject.setRawClasspath(classpath.toArray(new IClasspathEntry[0]),
                 project.getFolder("bin").getFullPath(), null);
         Map<String, String> options = javaProject.getOptions(false);

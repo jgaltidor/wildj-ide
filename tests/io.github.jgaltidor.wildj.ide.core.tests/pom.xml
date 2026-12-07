@@ -27,6 +27,8 @@
           <useUIHarness>false</useUIHarness>
           <useUIThread>false</useUIThread>
           <trimStackTrace>false</trimStackTrace>
+          <excludedGroups>${tests.excludedGroups}</excludedGroups>
+          <groups>${tests.groups}</groups>
           <!--
             The tests read examples/ here, and wildj's and VarJ's test inputs
             from the wildj repository next to this one (-Dwildj.repo=... to
@@ -37,4 +39,5 @@
       </plugin>
     </plugins>
   </build>
+
 </project>

@@ -69,6 +69,7 @@
           <application>org.eclipse.ui.ide.workbench</application>
           <trimStackTrace>false</trimStackTrace>
           <argLine>${ui.test.vmargs}</argLine>
+          <skipTests>${ui.tests.skip}</skipTests>
         </configuration>
       </plugin>
     </plugins>
