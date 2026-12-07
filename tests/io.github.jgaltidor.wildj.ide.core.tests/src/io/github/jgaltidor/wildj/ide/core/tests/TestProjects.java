@@ -1,18 +1,32 @@
 package io.github.jgaltidor.wildj.ide.core.tests;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
+import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
+import org.eclipse.core.resources.IMarker;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
+import org.eclipse.core.resources.IncrementalProjectBuilder;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jdt.core.IClasspathEntry;
+import org.eclipse.jdt.core.IJavaModelMarker;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.launching.JavaRuntime;
@@ -20,15 +34,19 @@ import org.eclipse.jdt.launching.JavaRuntime;
 /** Java projects in the test workspace. */
 final class TestProjects {
 
+    private static final Pattern PACKAGE = Pattern.compile("(?m)^\\s*package\\s+([\\w.]+)\\s*;");
+
     private TestProjects() {
     }
 
     /**
      * A new Java project with a {@code src} folder holding {@code files} (path
-     * under {@code src} → contents), the running JRE, and source level
-     * {@code sourceLevel}. Replaces a project of the same name.
+     * under {@code src} → contents), the running JRE, source level
+     * {@code sourceLevel}, and the projects {@code required} on its classpath.
+     * Replaces a project of the same name.
      */
-    static IJavaProject create(String name, String sourceLevel, Map<String, String> files) throws CoreException {
+    static IJavaProject create(String name, String sourceLevel, Map<String, String> files,
+            IJavaProject... required) throws CoreException {
         IWorkspaceRoot root = ResourcesPlugin.getWorkspace().getRoot();
         IProject project = root.getProject(name);
         if (project.exists()) {
@@ -43,10 +61,14 @@ final class TestProjects {
         IJavaProject javaProject = JavaCore.create(project);
         IFolder src = project.getFolder("src");
         src.create(true, true, null);
-        javaProject.setRawClasspath(new IClasspathEntry[] {
-                JavaCore.newSourceEntry(src.getFullPath()),
-                JavaRuntime.getDefaultJREContainerEntry(),
-        }, project.getFolder("bin").getFullPath(), null);
+        List<IClasspathEntry> classpath = new ArrayList<>();
+        classpath.add(JavaCore.newSourceEntry(src.getFullPath()));
+        classpath.add(JavaRuntime.getDefaultJREContainerEntry());
+        for (IJavaProject r : required) {
+            classpath.add(JavaCore.newProjectEntry(r.getPath()));
+        }
+        javaProject.setRawClasspath(classpath.toArray(new IClasspathEntry[0]),
+                project.getFolder("bin").getFullPath(), null);
         Map<String, String> options = javaProject.getOptions(false);
         JavaCore.setComplianceOptions(sourceLevel, options);
         javaProject.setOptions(options);
@@ -60,10 +82,60 @@ final class TestProjects {
         return javaProject;
     }
 
-    private static void createParents(org.eclipse.core.resources.IContainer container) throws CoreException {
+    private static void createParents(IContainer container) throws CoreException {
         if (container.getType() == IResource.FOLDER && !container.exists()) {
             createParents(container.getParent());
             ((IFolder) container).create(true, true, null);
         }
+    }
+
+    /**
+     * The {@code .java} files under {@code dir}, each placed by its package
+     * declaration ({@code package a.b;} → {@code a/b/Name.java}), as
+     * {@link #create} takes them; some inputs aren't in their package's
+     * directory.
+     */
+    static Map<String, String> javaFiles(Path dir) throws IOException {
+        Map<String, String> files = new TreeMap<>();
+        try (Stream<Path> walk = Files.walk(dir)) {
+            for (Path file : (Iterable<Path>) walk.filter(f -> f.toString().endsWith(".java")).sorted()::iterator) {
+                String text = Files.readString(file);
+                Matcher m = PACKAGE.matcher(text);
+                String folder = m.find() ? m.group(1).replace('.', '/') + "/" : "";
+                files.put(folder + file.getFileName(), text);
+            }
+        }
+        return files;
+    }
+
+    /** A path under the wildj repository, next to this one (the tests' {@code wildj.repo}). */
+    static Path wildj(String path) {
+        return Path.of(System.getProperty("wildj.repo")).resolve(path);
+    }
+
+    /** A path under this repository's {@code examples/}. */
+    static Path examples(String path) {
+        return Path.of(System.getProperty("wildj.examples")).resolve(path);
+    }
+
+    /** Builds the workspace in full and waits for it. */
+    static void build() throws CoreException, InterruptedException {
+        Job.getJobManager().join(ResourcesPlugin.FAMILY_AUTO_BUILD, null);
+        ResourcesPlugin.getWorkspace().build(IncrementalProjectBuilder.FULL_BUILD, null);
+        Job.getJobManager().join(ResourcesPlugin.FAMILY_AUTO_BUILD, null);
+    }
+
+    /** The Java compile errors in {@code project}, as {@code file:line: message}, sorted. */
+    static List<String> errors(IJavaProject project) throws CoreException {
+        List<String> errors = new ArrayList<>();
+        for (IMarker m : project.getProject().findMarkers(IJavaModelMarker.JAVA_MODEL_PROBLEM_MARKER, true,
+                IResource.DEPTH_INFINITE)) {
+            if (m.getAttribute(IMarker.SEVERITY, -1) == IMarker.SEVERITY_ERROR) {
+                errors.add(m.getResource().getName() + ":" + m.getAttribute(IMarker.LINE_NUMBER, -1) + ": "
+                        + m.getAttribute(IMarker.MESSAGE, ""));
+            }
+        }
+        errors.sort(null);
+        return errors;
     }
 }

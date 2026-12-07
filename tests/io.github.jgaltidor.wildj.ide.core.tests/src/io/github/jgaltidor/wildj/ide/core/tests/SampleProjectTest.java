@@ -2,64 +2,48 @@ package io.github.jgaltidor.wildj.ide.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
-import java.util.stream.Stream;
 
 import org.eclipse.jdt.core.IJavaProject;
 import org.junit.jupiter.api.Test;
 
 import io.github.jgaltidor.wildj.api.AnalysisOptions;
-import io.github.jgaltidor.wildj.api.AnalysisRequest;
-import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
 import io.github.jgaltidor.wildj.api.Edit;
-import io.github.jgaltidor.wildj.ide.core.ProjectAnalysis;
-import io.github.jgaltidor.wildj.ide.core.ProjectSources;
-import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
+import io.github.jgaltidor.wildj.ide.core.Selection;
+import io.github.jgaltidor.wildj.ide.core.WorkspaceAnalysis;
 
 /**
  * The sample project the user guide walks through
- * ({@code examples/sample-project}): the edits it describes, and the same as
- * the command line's.
+ * ({@code examples/sample-project}): the edits it describes, the same as the
+ * command line's, and Eclipse-compilable code before and after them (its
+ * purpose is to try the refactoring in Eclipse, so it must stay clear of the
+ * ECJ differences in {@code docs/ecj-differences.md}).
  */
 class SampleProjectTest {
 
     @Test
     void theSampleProjectGetsTheEditsTheGuideDescribes() throws Exception {
-        IJavaProject project = TestProjects.create("wildj-sample", "11", sources());
+        IJavaProject project = TestProjects.create("wildj-sample", "11",
+                TestProjects.javaFiles(TestProjects.examples("sample-project/src/main/java")));
 
-        RewriteResult result = ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, null);
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
 
         assertEquals(List.of(), result.problems());
-        List<String> edits = new ArrayList<>();
-        for (Edit e : result.edits()) {
-            edits.add(e.file().getFileName() + ": " + e.oldType() + " -> " + e.replacement());
-        }
         assertEquals(List.of(
                 "Shelter.java: Source<Animal> -> Source<? extends Animal>",
                 "Shelter.java: Sink<Cat> -> Sink<? super Cat>",
-                "Shelter.java: Sink<Cat> -> Sink<? super Cat>"), edits);
-
-        List<Path> files = new ArrayList<>(ProjectSources.of(project).units().keySet());
-        RewriteResult standalone = new JdtAnalyzer().rewrite(
-                new AnalysisRequest(files, List.of(), null, "11", AnalysisOptions.DEFAULT));
-        assertEquals(standalone.edits(), result.edits());
+                "Shelter.java: Sink<Cat> -> Sink<? super Cat>"), describe(result.edits()));
+        assertEquals(WorkspaceAnalysisTest.standalone(project, AnalysisOptions.DEFAULT).edits(), result.edits());
+        DependentProjectsTest.assertCompilesAfter(result, project);
     }
 
-    /** The sample's sources, by path under {@code src/main/java}. */
-    private static Map<String, String> sources() throws IOException {
-        Path root = Path.of(System.getProperty("wildj.examples"), "sample-project", "src", "main", "java");
-        Map<String, String> sources = new TreeMap<>();
-        try (Stream<Path> files = Files.walk(root)) {
-            for (Path file : (Iterable<Path>) files.filter(f -> f.toString().endsWith(".java"))::iterator) {
-                sources.put(root.relativize(file).toString().replace('\\', '/'), Files.readString(file));
-            }
+    /** Each edit as {@code File.java: old -> new}. */
+    static List<String> describe(List<Edit> edits) {
+        List<String> lines = new ArrayList<>();
+        for (Edit e : edits) {
+            lines.add(e.file().getFileName() + ": " + e.oldType() + " -> " + e.replacement());
         }
-        return sources;
+        return lines;
     }
 }

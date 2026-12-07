@@ -1,0 +1,285 @@
+package io.github.jgaltidor.wildj.ide.core;
+
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
+import org.eclipse.core.runtime.SubMonitor;
+import org.eclipse.jdt.core.ICompilationUnit;
+import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IMember;
+import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.JavaModelException;
+
+import io.github.jgaltidor.wildj.api.AnalysisCanceledException;
+import io.github.jgaltidor.wildj.api.AnalysisOptions;
+import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
+import io.github.jgaltidor.wildj.api.Edit;
+import io.github.jgaltidor.wildj.api.Problem;
+import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
+
+/**
+ * Runs wildj on a selection, covering every workspace project that can use
+ * the code it rewrites.
+ *
+ * <p>Rewriting a declaration of project A can break a project B that depends
+ * on A, so B's uses must be part of the analysis. wildj compares bindings,
+ * which only one {@code createASTs} call shares, and projects B and C that both
+ * depend on A but not on each other have no classpath that sees all three.
+ * So the analysis runs in <em>batches</em> (decided in {@code docs/roadmap.md},
+ * "Open", 1): one for A, with A's classpath, and one for each project P that
+ * depends on A, directly or not, with P's classpath and the sources of P, A
+ * and the projects between them.
+ *
+ * <p>The batches must agree. Each batch's edits are sound for what it sees,
+ * but an edit kept from one batch may need another edit of that batch (a
+ * declaration a selected one reaches, perhaps in another project), so the
+ * edits can't just be intersected. Instead, wherever batches that see the
+ * same file disagree on an edit there, the declaration around the edit is
+ * excluded ({@code exclude}) and every batch runs again, until they agree.
+ * Exclusions only take rewrites away, and every batch sees the same
+ * exclusions, so this ends; then each batch's edits are exactly the union's
+ * edits in the files it sees, and the union is the result.
+ */
+public final class WorkspaceAnalysis {
+
+    /**
+     * The edits, the compile errors seen, and how the analysis went.
+     *
+     * @param edits    the edits, in file order, then offset order
+     * @param problems the compile errors any batch saw, without duplicates
+     * @param sources  the sources of every batch's files, to map edits back
+     *                 to compilation units and to the text analyzed
+     * @param projects the projects analyzed: the selection's, then the
+     *                 projects that depend on it
+     * @param excluded the declarations excluded because batches disagreed
+     * @param rounds   how many times the batches ran
+     */
+    public record Result(List<Edit> edits, List<Problem> problems, Map<Path, ProjectSources> sources,
+            List<IJavaProject> projects, List<String> excluded, int rounds) {
+
+        public Result {
+            edits = List.copyOf(edits);
+            problems = List.copyOf(problems);
+            sources = Map.copyOf(sources);
+            projects = List.copyOf(projects);
+            excluded = List.copyOf(excluded);
+        }
+
+        /** The compilation unit an edit's or problem's file comes from, or null. */
+        public ICompilationUnit unit(Path file) {
+            ProjectSources s = sources.get(file);
+            return s == null ? null : s.unit(file);
+        }
+    }
+
+    /** An edit as batches are compared on it: its place and its new text. */
+    private record Key(Path file, int offset, int length, String replacement) {
+        static Key of(Edit e) {
+            return new Key(e.file(), e.offset(), e.length(), e.replacement());
+        }
+    }
+
+    private WorkspaceAnalysis() {
+    }
+
+    /**
+     * The edits wildj would make for {@code selection}, in its project and in
+     * the projects that depend on it; nothing is changed.
+     *
+     * @param bodies  also analyze method bodies (wildj's {@code --bodies})
+     * @param monitor progress and cancellation; may be null
+     * @throws OperationCanceledException if {@code monitor} is canceled
+     */
+    public static Result rewrite(Selection selection, boolean bodies, IProgressMonitor monitor)
+            throws CoreException {
+        SubMonitor progress = SubMonitor.convert(monitor, "Generalizing types with wildcards", 100);
+        IJavaProject project = selection.project();
+        List<IJavaProject> dependents = dependents(project);
+        List<IJavaProject> projects = new ArrayList<>();
+        projects.add(project);
+        projects.addAll(dependents);
+        if (selection.empty()) {
+            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0);
+        }
+
+        List<ProjectSources> batches = new ArrayList<>();
+        batches.add(ProjectSources.of(project));
+        for (IJavaProject dependent : dependents) {
+            batches.add(ProjectSources.of(dependent, between(project, dependent)));
+        }
+
+        TreeSet<String> excluded = new TreeSet<>();
+        JdtAnalyzer analyzer = new JdtAnalyzer();
+        for (int round = 1;; round++) {
+            progress.setWorkRemaining(batches.size() * 10 + 10);
+            List<RewriteResult> results = new ArrayList<>();
+            for (ProjectSources batch : batches) {
+                progress.subTask(batch.parserProject().getElementName());
+                AnalysisOptions options = AnalysisOptions.DEFAULT.withBodies(bodies)
+                        .withSelection(selection.only(), List.copyOf(excluded));
+                try {
+                    results.add(analyzer.rewrite(batch, options, new MonitorProgress(progress.split(10))));
+                } catch (AnalysisCanceledException e) {
+                    throw new OperationCanceledException();
+                }
+            }
+            Set<Key> disagreements = disagreements(batches, results);
+            if (disagreements.isEmpty()) {
+                return result(batches, results, projects, excluded, round);
+            }
+            Set<String> names = new TreeSet<>();
+            for (Key k : disagreements) {
+                names.add(declarationAt(sourcesOf(batches, k.file()).unit(k.file()), k.offset()));
+            }
+            if (!excluded.addAll(names)) {
+                // No progress: a name doesn't select the edit's declaration as wildj
+                // names it. Give up every edit rather than risk an unsound one.
+                return new Result(List.of(), problems(results), sources(batches), projects,
+                        List.copyOf(excluded), round);
+            }
+        }
+    }
+
+    /** The edits some batch makes in a file that another batch sees, and doesn't make. */
+    private static Set<Key> disagreements(List<ProjectSources> batches, List<RewriteResult> results) {
+        List<Set<Key>> keys = new ArrayList<>();
+        for (RewriteResult r : results) {
+            Set<Key> k = new LinkedHashSet<>();
+            r.edits().forEach(e -> k.add(Key.of(e)));
+            keys.add(k);
+        }
+        Set<Key> disagreements = new LinkedHashSet<>();
+        for (int i = 0; i < batches.size(); i++) {
+            for (Key k : keys.get(i)) {
+                for (int j = 0; j < batches.size(); j++) {
+                    if (batches.get(j).unit(k.file()) != null && !keys.get(j).contains(k)) {
+                        disagreements.add(k);
+                    }
+                }
+            }
+        }
+        return disagreements;
+    }
+
+    private static Result result(List<ProjectSources> batches, List<RewriteResult> results,
+            List<IJavaProject> projects, Set<String> excluded, int rounds) {
+        Map<Key, Edit> edits = new LinkedHashMap<>();
+        for (RewriteResult r : results) {
+            r.edits().forEach(e -> edits.putIfAbsent(Key.of(e), e));
+        }
+        List<Edit> sorted = new ArrayList<>(edits.values());
+        sorted.sort(Comparator.comparing((Edit e) -> e.file().toString()).thenComparingInt(Edit::offset));
+        return new Result(sorted, problems(results), sources(batches), projects, List.copyOf(excluded), rounds);
+    }
+
+    private static List<Problem> problems(List<RewriteResult> results) {
+        Set<Problem> problems = new LinkedHashSet<>();
+        results.forEach(r -> problems.addAll(r.problems()));
+        return List.copyOf(problems);
+    }
+
+    /** For each file, the first batch that sees it. */
+    private static Map<Path, ProjectSources> sources(List<ProjectSources> batches) {
+        Map<Path, ProjectSources> sources = new HashMap<>();
+        for (ProjectSources b : batches) {
+            b.units().keySet().forEach(f -> sources.putIfAbsent(f, b));
+        }
+        return sources;
+    }
+
+    private static ProjectSources sourcesOf(List<ProjectSources> batches, Path file) {
+        return batches.stream().filter(b -> b.unit(file) != null).findFirst().orElseThrow();
+    }
+
+    /**
+     * The name wildj excludes the declaration at {@code offset} by: the
+     * member around it ({@link Selection#name}), or, outside any member, the
+     * file's top-level types.
+     */
+    static String declarationAt(ICompilationUnit unit, int offset) throws JavaModelException {
+        IJavaElement element = unit.getElementAt(offset);
+        while (element != null && !(element instanceof IMember)) {
+            element = element.getParent();
+        }
+        if (element instanceof IMember member) {
+            return Selection.name(member);
+        }
+        IType[] types = unit.getTypes();
+        return types.length > 0 ? types[0].getFullyQualifiedName('.') : unit.getElementName();
+    }
+
+    /**
+     * The open Java projects of the workspace that depend on {@code project},
+     * directly or through other projects, sorted by name.
+     */
+    public static List<IJavaProject> dependents(IJavaProject project) throws JavaModelException {
+        Map<String, List<IJavaProject>> requiredBy = new HashMap<>();
+        for (IJavaProject p : javaProjects()) {
+            for (String required : p.getRequiredProjectNames()) {
+                requiredBy.computeIfAbsent(required, k -> new ArrayList<>()).add(p);
+            }
+        }
+        Set<IJavaProject> found = new LinkedHashSet<>();
+        Deque<IJavaProject> work = new ArrayDeque<>(List.of(project));
+        while (!work.isEmpty()) {
+            for (IJavaProject p : requiredBy.getOrDefault(work.pop().getElementName(), List.of())) {
+                if (!p.equals(project) && found.add(p)) {
+                    work.push(p);
+                }
+            }
+        }
+        List<IJavaProject> sorted = new ArrayList<>(found);
+        sorted.sort(Comparator.comparing(IJavaProject::getElementName));
+        return sorted;
+    }
+
+    /**
+     * {@code project}, {@code dependent}, and the projects between them: those
+     * {@code dependent} requires, directly or not, that depend on
+     * {@code project}.
+     */
+    static List<IJavaProject> between(IJavaProject project, IJavaProject dependent) throws JavaModelException {
+        Set<IJavaProject> dependents = new LinkedHashSet<>(dependents(project));
+        Map<String, IJavaProject> byName = new HashMap<>();
+        for (IJavaProject p : javaProjects()) {
+            byName.put(p.getElementName(), p);
+        }
+        Set<IJavaProject> found = new LinkedHashSet<>(List.of(project, dependent));
+        Deque<IJavaProject> work = new ArrayDeque<>(List.of(dependent));
+        while (!work.isEmpty()) {
+            for (String name : work.pop().getRequiredProjectNames()) {
+                IJavaProject p = byName.get(name);
+                if (p != null && dependents.contains(p) && found.add(p)) {
+                    work.push(p);
+                }
+            }
+        }
+        return List.copyOf(found);
+    }
+
+    private static List<IJavaProject> javaProjects() throws JavaModelException {
+        List<IJavaProject> projects = new ArrayList<>();
+        for (IJavaProject p : JavaCore.create(ResourcesPlugin.getWorkspace().getRoot()).getJavaProjects()) {
+            if (p.getProject().isOpen()) {
+                projects.add(p);
+            }
+        }
+        return projects;
+    }
+}

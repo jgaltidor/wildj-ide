@@ -11,3 +11,11 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 - `ui`: the command "Count Wildcard Rewrites" on a Java project (in the Package Explorer or the Project Explorer), which runs wildj and reports the number of edits without changing anything.
 - `docs/user-guide.md`: installing the plugin in Eclipse and using it, step by step; `examples/sample-project`, a Maven project to try it on.
 - `DEVELOPMENT.md`: how the plugin is built and how its code works, and the steps that created it.
+- `core` (Phase 2): `Selection` (selected projects, folders, packages, files, types and members as wildj's `only`); `WorkspaceAnalysis`, which analyzes the selection's project and every workspace project that depends on it, one batch each, excluding declarations the batches disagree on until they agree; `Changes`, which turns wildj's edits into LTK changes (one per file, each edit with its explanation), refuses files whose text changed since the analysis, and reports compile errors as warnings.
+- `docs/ecj-differences.md`: a rewrite Eclipse's compiler rejects and javac accepts (an ECJ bug), with an example.
+
+### Changed
+- "Count Wildcard Rewrites" also analyzes the projects that depend on the selected one.
+
+### Removed
+- `ProjectAnalysis`, replaced by `WorkspaceAnalysis`.

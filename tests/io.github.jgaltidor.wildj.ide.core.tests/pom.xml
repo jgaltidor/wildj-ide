@@ -12,6 +12,10 @@
   <artifactId>io.github.jgaltidor.wildj.ide.core.tests</artifactId>
   <packaging>eclipse-test-plugin</packaging>
 
+  <properties>
+    <wildj.repo>${project.basedir}/../../../wildj</wildj.repo>
+  </properties>
+
   <build>
     <plugins>
       <!-- Headless: a workspace and JDT's model, no workbench. -->
@@ -23,8 +27,12 @@
           <useUIHarness>false</useUIHarness>
           <useUIThread>false</useUIThread>
           <trimStackTrace>false</trimStackTrace>
-          <!-- SampleProjectTest reads examples/sample-project. -->
-          <argLine>-Dwildj.examples=${project.basedir}/../../examples</argLine>
+          <!--
+            The tests read examples/ here, and wildj's and VarJ's test inputs
+            from the wildj repository next to this one (-Dwildj.repo=... to
+            use another).
+          -->
+          <argLine>-Dwildj.examples=${project.basedir}/../../examples -Dwildj.repo=${wildj.repo}</argLine>
         </configuration>
       </plugin>
     </plugins>

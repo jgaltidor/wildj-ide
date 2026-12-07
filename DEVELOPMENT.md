@@ -164,37 +164,51 @@ g! ss jgaltidor
 
 ## 4. The code
 
-### `core`: from a JDT project to wildj
+### `core`: from the workspace to wildj and back
 
 wildj's API for IDEs is `JdtSources` (wildj's `jdt` package): the IDE parses, and wildj runs its analysis inside JDT's callbacks. Two JDT facts shape it:
 
 - wildj's analysis is whole-program: influence crosses files, and it compares *bindings* (JDT's resolved types and methods). Bindings from different parses can't be compared, so every compilation unit must come from **one** `ASTParser.createASTs` call.
 - Bindings can be walked only while JDT's lookup environment is open, that is inside `createASTs`'s callbacks. So wildj takes a callback, not a list of parsed units.
 
-**`ProjectSources`** implements `JdtSources` for a project:
-- `of(project)` collects the `ICompilationUnit`s (JDT's *model* of a `.java` file, as opposed to its AST) of the project's own source folders: `getPackageFragmentRoots()` of kind `K_SOURCE` whose project is this one (the list also includes jars and other projects' folders). They are sorted by workspace path, so results are the same run to run. Each unit's file is its location on disk (`getResource().getLocation()`), which is what wildj's edits and problems name, and `unit(path)` maps a file back to its unit (Phase 2 needs it, to turn edits into changes).
+**`ProjectSources`** implements `JdtSources` for one *batch* of compilation units:
+- `of(project)` collects the `ICompilationUnit`s (JDT's *model* of a `.java` file, as opposed to its AST) of the project's own source folders: `getPackageFragmentRoots()` of kind `K_SOURCE` whose project is this one (the list also includes jars and other projects' folders). They are sorted by workspace path, so results are the same run to run. Each unit's file is its location on disk (`getResource().getLocation()`), which is what wildj's edits and problems name, and `unit(path)` maps a file back to its unit. `of(parserProject, sourceProjects)` takes the units of several projects and parses them with one project's settings: a dependent project's batch ([below](#the-batches-and-their-agreement)).
 - `parse` creates an `ASTParser` for the latest Java (`AST.getJLSLatest()`), with `setProject(project)`, which gives the parser the project's classpath and compiler settings (source level, for example), so the analysis sees what the project's build sees. `setResolveBindings(true)` is what makes bindings exist, and `setBindingsRecovery(true)` keeps partial bindings in code with errors, as wildj's command line does. Then one `createASTs` over all units, forwarding JDT's `ASTRequestor` callbacks to wildj's `Requestor` with each unit's file.
-- The units are the model's handles: when a file is open in an editor with unsaved changes, JDT parses the editor's text (its *primary working copy*). Phase 2 will test that and decide what to do about it.
+- The units are the model's handles: when a file is open in an editor with unsaved changes, JDT parses the editor's text (its *primary working copy*). `parse` keeps the text each unit had (`analyzedText`), so `Changes` can check that edits still fit.
 
 **`MonitorProgress`** adapts Eclipse's `IProgressMonitor` to wildj's `Progress`. It wraps the monitor in a `SubMonitor`, the recommended way to report progress (it accepts null, and handles the bookkeeping of work units): `begin` sets the task name and the work to do, `worked` and `subTask` pass through, and `isCanceled` is how the user's Cancel button stops wildj.
 
-**`ProjectAnalysis.rewrite(project, options, monitor)`** puts them together: `ProjectSources.of(project)`, then wildj's `JdtAnalyzer.rewrite(sources, options, progress)`. wildj signals cancellation with its own `AnalysisCanceledException`; this turns it into Eclipse's `OperationCanceledException`, which Eclipse's jobs treat as a cancel, not an error. The result is wildj's `RewriteResult`: the edits (file, offset, length, old type, replacement, explanation) and the compile errors seen.
+**`Selection`** turns what the user selected into wildj's `only` names (`DeclarationFilter` in wildj: a name selects a package, type or member and everything in it). A project selects everything (no names). A source folder, package or file selects its top-level types; a package's subpackages aren't included, because Eclipse's packages aren't nested. A type selects itself. A method selects its type's methods of that name, since wildj names methods without their parameters. A field selects itself, and a constructor or initializer selects its type, since wildj selects them through their type. A member of a local or anonymous class selects the named member around the class. `empty` marks a selection with no declarations (a package with no types), which is different from "no names" (the whole project). wildj also rewrites what a selected declaration reaches, so edits can fall outside the selection; that's what keeps them sound.
+
+#### The batches and their agreement
+
+**`WorkspaceAnalysis.rewrite(selection, bodies, monitor)`** runs the analysis. Rewriting a public declaration of project A can break a project B that depends on A, so B's uses must be analyzed too. wildj compares bindings, so everything it analyzes together must come from one `createASTs` call, with one project's classpath. If B and C both depend on A but not on each other, no classpath sees all three. So (the roadmap's "Open", 1):
+
+- **Batches**: one for A (A's sources, A's classpath), and one per project P that depends on A, directly or not (`dependents`, from each project's `getRequiredProjectNames()`). P's batch holds P's sources, A's, and those of the projects between them (`between`), parsed with P's classpath.
+- **Agreement**: each batch's edits are sound for what that batch sees. But you can't just intersect them. With `only`, wildj also rewrites what a selected declaration reaches, possibly in B's files, and an edit kept from one batch may need another edit of that batch. Example (`DependentProjectsTest.batchesThatDisagreeExcludeTheDeclaration`): B's batch changes `Shelter.count` in A, and B's own parameter that is passed to it; C's batch, which sees an override of `count` that can't change, changes neither. Keeping the edits all batches make in A's file, but B's batch's edit in B's file, would break B. So wherever two batches that see the same file disagree on an edit in it, the declaration around the edit (`declarationAt`: the member at that offset, named as `Selection` names members) is added to wildj's `exclude`, and every batch runs again. Exclusions only take rewrites away, so the loop ends. When the batches agree, each batch's edits are exactly the union's edits in its files, so each project compiles as its batch checked, and the union is the result.
+- The result also says which projects were analyzed, what was excluded, and how many rounds it took. wildj's `AnalysisCanceledException` becomes Eclipse's `OperationCanceledException`, which jobs and LTK treat as a cancel, not an error.
+
+**`Changes`** turns the result into what LTK (the Language Toolkit, Eclipse's refactoring framework) applies, previews and undoes:
+
+- `create(result)` returns a `CompositeChange` with one `TextFileChange` per file. Each edit is a `ReplaceEdit` under the file's `MultiTextEdit`, inside a `TextEditGroup` named by wildj's explanation, so the preview lists each edit with why it is safe.
+- **Edits must apply to the text that was analyzed.** Before building a file's change, `Changes` compares the text analyzed with the text the change will edit, and refuses if they differ. That text is the file's *buffer*, from `FileBuffers.getTextFileBufferManager()`: an open editor's document, or else the file. `TextFileChange` edits the buffer, not JDT's working copy. In a Java editor the two hold the same text, but a working copy that some other tool made needn't, so the check compares with the buffer (`ChangesTest` covers both cases).
+- `status(result)` is a `RefactoringStatus`: a warning per compile error (errors can hide uses from the analysis, as wildj's command line warns), and information when nothing can change. Phase 3's refactoring returns it from its condition checks.
 
 ### `ui`: the command
 
 **`CountRewritesHandler`** extends `AbstractHandler`; Eclipse calls `execute` on the UI thread when the user picks the command.
 
-- It reads the selection (`HandlerUtil.getCurrentStructuredSelection(event)`) and finds the Java project: adapt to `IJavaProject`, or to `IProject` and wrap it with `JavaCore.create`.
+- It reads the selection (`HandlerUtil.getCurrentStructuredSelection(event)`) and finds the Java project: adapt to `IJavaProject`, or to `IProject` and wrap it with `JavaCore.create`. It runs `WorkspaceAnalysis` on the whole project, so the count includes the dependent projects' batches.
 - It must not run the analysis on the UI thread, which would freeze Eclipse. So it creates a **`Job`**, Eclipse's background task: `Job.create(name, monitor -> ...)`. `setUser(true)` shows the progress dialog (with a Run in Background button), and the monitor passed in is the one Cancel acts on. The job returns a status: `OK`, or an error status, which Eclipse logs and shows.
 - A dialog can be opened only from the UI thread, so the job hands the result back with `Display.asyncExec`, and opens `MessageDialog.openInformation` with the workbench's shell.
 
 ### Where things go next
 
-Phase 2 adds to `core`: the projects that depend on the selected one, `only` from the selection, and turning edits into LTK `Change`s (LTK, the Language Toolkit, is Eclipse's refactoring framework: it gives the preview, undo and the checks). Phase 3 replaces the command in `ui` with the refactoring, a wizard and its preview. See the roadmap.
+Phase 3 replaces the command in `ui` with the refactoring: a `Refactoring` subclass whose `checkFinalConditions` runs `WorkspaceAnalysis` and returns `Changes.status`, whose `createChange` returns `Changes.create`, and a wizard with the options. LTK then gives the preview, undo and the refactoring history. See the roadmap.
 
 ## 5. Building and testing
 
-- Prerequisite: `./gradlew publishToMavenLocal` in `../wildj`, again each time wildj changes.
+- Prerequisite: `./gradlew publishToMavenLocal` in `../wildj`, again each time wildj changes. The tests also read wildj's and VarJ's test inputs from `../wildj` (with its `varj` submodule checked out); `-Dwildj.repo=<path>` points elsewhere.
 - `mvn verify` builds everything, runs the tests, and writes the update site. The first build downloads the target platform into `~/.m2/repository/p2` (minutes); later builds take about a minute. `mvn clean verify` starts from scratch.
 - To run only the tests' module and what it needs: `mvn verify -pl tests/io.github.jgaltidor.wildj.ide.core.tests -am`.
 - Test results: `tests/io.github.jgaltidor.wildj.ide.core.tests/target/surefire-reports`. The test runtime's log, if a bundle fails to start: `target/work/data/.metadata/.log` in the same module.
@@ -203,10 +217,14 @@ The tests (`tests/io.github.jgaltidor.wildj.ide.core.tests`):
 
 | Test | What it checks |
 |---|---|
-| `ProjectAnalysisTest` | On a two-file project in the test workspace, the plugin's edits equal those of wildj's command line (`JdtAnalyzer` reading the same files standalone); an empty project; compile errors are reported; a canceled monitor stops the analysis. |
+| `WorkspaceAnalysisTest` | On a two-file project in the test workspace, the plugin's edits equal those of wildj's command line (`JdtAnalyzer` reading the same files standalone); an empty project; compile errors are reported; a canceled monitor stops the analysis. |
+| `InputsOracleTest` | wildj's four test inputs and VarJ's `unittests`, each imported as a project, from signatures and with method bodies: the edits equal the command line's, and after applying them through LTK the workspace build has no new errors, except the known ECJ difference (`ECJ_ONLY`, [`docs/ecj-differences.md`](docs/ecj-differences.md)). |
+| `DependentProjectsTest` | Edits spanning two projects; batches that disagree, and the exclusion that makes them agree (a plain intersection would break a project); indirect dependents. Every case builds the projects before and after applying the edits. |
+| `SelectionTest` | Selected elements → `only` names (method, type, package, file, constructor, project, an empty package, two projects refused), and the edits they give. |
+| `ChangesTest` | The changes' structure (one `TextFileChange` per file, a group per edit named by its explanation, the preview); a file changed after the analysis is refused; an unsaved editor (its file buffer and working copy) is what's analyzed and changed; a working copy that isn't the buffer's text is refused; compile errors become warnings. |
 | `SampleProjectTest` | `examples/sample-project` gets the 3 edits the user guide describes, the same as the command line's. |
 
-`TestProjects.create` makes a Java project in the test workspace: a project with the Java nature, a `src` folder, the running JRE, a source level, and the given files.
+`TestProjects.create` makes a Java project in the test workspace: a project with the Java nature, a `src` folder, the running JRE, a source level, the given files, and the projects it requires. `javaFiles` reads a directory of inputs, placing each file by its `package` line; `build` runs a full workspace build and waits; `errors` reads the Java problem markers, as `file:line: message`. Applying a change in a test: `initializeValidationData`, `isValid`, then `perform`, each with a `NullProgressMonitor` (LTK's changes don't accept null).
 
 What isn't tested automatically yet: the UI (the menu and the dialog). UI tests need the UI harness (`useUIHarness=true`) and, on Linux CI, a virtual display; they come with the refactoring's wizard (Phase 3).
 
@@ -218,18 +236,23 @@ The Maven build is enough to build and test. To edit with code completion, debug
    (Importing as Maven projects would also work, through m2e's Tycho support, but it rewrites the `.project` files.)
 2. **Set the target platform.** Open `releng/io.github.jgaltidor.wildj.ide.target/io.github.jgaltidor.wildj.ide.target.target`. In the editor, wait while it resolves (the first time it downloads Eclipse 2026-09's bundles), then click **Set as Active Target Platform** (top right). Until then, the bundles show errors, because PDE compiles against the Eclipse you're running, which has no wildj.
 3. **Run a second Eclipse with the plugin.** Right-click `io.github.jgaltidor.wildj.ide.ui` > **Run As > Eclipse Application**. It starts a new Eclipse (the *runtime workbench*) with the workspace's bundles and the target platform, in its own workspace (`runtime-EclipseApplication`, next to yours). Import the sample project there (user guide, step 4) and run the command. **Debug As > Eclipse Application** does the same with the debugger: set a breakpoint in `CountRewritesHandler.execute`.
-4. **Run the tests.** Right-click `io.github.jgaltidor.wildj.ide.core.tests` > **Run As > JUnit Plug-in Test**. In its launch configuration (**Run > Run Configurations...**), on the **Main** tab choose **Run an application: [No Application] - Headless Mode**, to match the Maven build. The tests also need the system property `-Dwildj.examples=<wildj-ide>/examples` (**Arguments** tab, **VM arguments**) for `SampleProjectTest`.
+4. **Run the tests.** Right-click `io.github.jgaltidor.wildj.ide.core.tests` > **Run As > JUnit Plug-in Test**. In its launch configuration (**Run > Run Configurations...**), on the **Main** tab choose **Run an application: [No Application] - Headless Mode**, to match the Maven build. The tests also need the system properties `-Dwildj.examples=<wildj-ide>/examples -Dwildj.repo=<wildj>` (**Arguments** tab, **VM arguments**).
 
 PDE's editors: double-click `MANIFEST.MF` or `plugin.xml` to open the **Plug-in Manifest Editor**, whose tabs (Overview, Dependencies, Runtime, Extensions, MANIFEST.MF, plugin.xml) edit the same files with forms, and know each extension point's schema.
 
 ## 7. Problems met, and their fixes
 
-The first builds hit three problems. Each is typical.
+The builds hit these problems. Each is typical.
 
 | Symptom | Cause | Fix |
 |---|---|---|
 | `NoClassDefFoundError: org/junit/jupiter/api/function/Executable` in a test using `assertThrows`; the code compiled | The test bundle imported only `org.junit.jupiter.api`. `assertThrows` takes an `Executable`, from another package; javac sees it on the compile classpath, but OSGi's class loader gives the bundle only what its manifest imports. | Import `org.junit.jupiter.api.function` too. The general rule: every package your bundle's classes touch must be in its manifest. |
 | The feature didn't resolve: `requires 'org.eclipse.equinox.p2.iu; .feature.group 0.0.0' but it could not be found` | `feature.xml` had `license-feature=""` (from a template). An empty license feature ID makes p2 require a feature with an empty name. | Remove the attribute; set it only to the ID of a real license feature. |
+| Phase 2: `NullPointerException: ... "pm" is null` in `CompositeChange.perform` | Unlike JDT's methods, LTK's changes require a progress monitor. | Pass a `NullProgressMonitor`. |
+| Phase 2: `MalformedTreeException: End position lies outside document range` in a preview, after editing a working copy | The test set a JDT working copy's text, but `TextFileChange` edits the file's buffer, which still had the old text: offsets from one text, applied to another. | `Changes` compares the analyzed text with the buffer's and refuses a mismatch; the test does as an editor does, setting the buffer and the working copy. |
+| Phase 2: `releaseDocument ... is not visible` | `TextFileChange.getCurrentDocument` has a protected counterpart, so a caller can't release the document it acquired. | Read the buffer through `FileBuffers.getTextFileBufferManager()`: `connect`, `getTextFileBuffer(...).getDocument()`, `disconnect`. |
+| Phase 2: tests of a class deleted from the sources still ran, and failed | `mvn verify` without `clean` kept the old class files in `target/`. | `mvn clean verify` after removing or renaming classes. |
+| Phase 2: the workspace build had an error after applying edits that wildj's command line also makes, and that javac compiles | Eclipse builds with its own compiler, ECJ, which has a bug with nested generic calls on wildcard types. | Recorded in [`docs/ecj-differences.md`](docs/ecj-differences.md); how to handle it is the roadmap's "Open", 6. The lesson: the plugin must check rewrites with ECJ, not only javac. |
 | Bundle versions ended in `198002010000` | Tycho's default qualifier here was a fixed, reproducible time. Eclipse would then never see a new build as an update. | The `jgit` timestamp provider (step 3): the qualifier is the last commit's time. With uncommitted changes it falls back to the fixed time and warns `Working tree is dirty`; that's fine for local builds. |
 
 One more thing to know: wildj's bundle has the same version in every build (`0.1.0.SNAPSHOT`, from Gradle, with no qualifier), so reinstalling the update site doesn't replace an installed wildj. Uninstall the feature first (user guide, step 7), until wildj's bundle gets a qualifier or a release version.

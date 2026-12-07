@@ -14,13 +14,12 @@ import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.handlers.HandlerUtil;
 
-import io.github.jgaltidor.wildj.api.AnalysisOptions;
-import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
-import io.github.jgaltidor.wildj.ide.core.ProjectAnalysis;
+import io.github.jgaltidor.wildj.ide.core.Selection;
+import io.github.jgaltidor.wildj.ide.core.WorkspaceAnalysis;
 
 /**
- * Runs wildj on the selected Java project in a job and reports how many
- * edits it would make; changes nothing. Phase 1's command, which shows that
+ * Runs wildj on the selected Java project (and the projects that depend on
+ * it) in a job and reports how many edits it would make; changes nothing. Phase 1's command, which shows that
  * wildj runs inside Eclipse on the IDE's JDT.
  */
 public final class CountRewritesHandler extends AbstractHandler {
@@ -35,7 +34,7 @@ public final class CountRewritesHandler extends AbstractHandler {
         }
         Job job = Job.create("wildj: analyzing " + project.getElementName(), monitor -> {
             try {
-                RewriteResult result = ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, monitor);
+                WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, monitor);
                 show(message(project, result));
                 return Status.OK_STATUS;
             } catch (CoreException e) {
@@ -60,12 +59,17 @@ public final class CountRewritesHandler extends AbstractHandler {
         return project != null ? JavaCore.create(project) : null;
     }
 
-    static String message(IJavaProject project, RewriteResult result) {
+    static String message(IJavaProject project, WorkspaceAnalysis.Result result) {
         long files = result.edits().stream().map(e -> e.file()).distinct().count();
         StringBuilder message = new StringBuilder();
         message.append(project.getElementName()).append(": wildj would make ")
                 .append(plural(result.edits().size(), "edit")).append(" in ")
                 .append(plural(files, "file")).append(", from signatures only. Nothing was changed.");
+        int dependents = result.projects().size() - 1;
+        if (dependents > 0) {
+            message.append("\n\nThe analysis covered ").append(plural(dependents, "project"))
+                    .append(" that depend").append(dependents == 1 ? "s" : "").append(" on it.");
+        }
         if (!result.problems().isEmpty()) {
             message.append("\n\nThe project has ").append(plural(result.problems().size(), "compile error"))
                     .append(", which can make the analysis miss uses.");

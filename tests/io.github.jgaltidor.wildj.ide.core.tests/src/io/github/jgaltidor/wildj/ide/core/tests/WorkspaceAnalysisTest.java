@@ -18,8 +18,9 @@ import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
 import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
 import io.github.jgaltidor.wildj.api.Edit;
-import io.github.jgaltidor.wildj.ide.core.ProjectAnalysis;
 import io.github.jgaltidor.wildj.ide.core.ProjectSources;
+import io.github.jgaltidor.wildj.ide.core.Selection;
+import io.github.jgaltidor.wildj.ide.core.WorkspaceAnalysis;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 /**
@@ -27,9 +28,9 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * compilation units, and makes the same edits as on the same files read
  * standalone (what {@code wildj rewrite} does).
  */
-class ProjectAnalysisTest {
+class WorkspaceAnalysisTest {
 
-    private static final Map<String, String> COVARIANT_SOURCE = Map.of(
+    static final Map<String, String> COVARIANT_SOURCE = Map.of(
             "p/Source.java", """
                     package p;
 
@@ -51,23 +52,25 @@ class ProjectAnalysisTest {
     void rewritesAProjectAsTheCommandLineDoes() throws Exception {
         IJavaProject project = TestProjects.create("covariant", "11", COVARIANT_SOURCE);
 
-        RewriteResult inIde = ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, null);
+        WorkspaceAnalysis.Result inIde = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
 
         assertEquals(List.of(), inIde.problems());
+        assertEquals(List.of(project), inIde.projects());
+        assertEquals(1, inIde.rounds());
         assertEquals(1, inIde.edits().size(), inIde.edits()::toString);
         Edit edit = inIde.edits().get(0);
         assertEquals(project.getProject().getFile("src/p/Use.java").getLocation().toPath(), edit.file());
         assertEquals("Source<String>", edit.oldType());
         assertEquals("Source<? extends String>", edit.replacement());
 
-        assertEquals(standalone(project).edits(), inIde.edits());
+        assertEquals(standalone(project, AnalysisOptions.DEFAULT).edits(), inIde.edits());
     }
 
     @Test
     void anEmptyProjectHasNoEdits() throws Exception {
         IJavaProject project = TestProjects.create("empty", "11", Map.of());
 
-        RewriteResult result = ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, null);
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
 
         assertEquals(List.of(), result.edits());
         assertEquals(List.of(), result.problems());
@@ -83,7 +86,7 @@ class ProjectAnalysisTest {
                 }
                 """));
 
-        RewriteResult result = ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, null);
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
 
         assertEquals(1, result.problems().size(), result.problems()::toString);
         assertTrue(result.problems().get(0).message().contains("Missing"), result.problems()::toString);
@@ -96,12 +99,12 @@ class ProjectAnalysisTest {
         monitor.setCanceled(true);
 
         assertThrows(OperationCanceledException.class,
-                () -> ProjectAnalysis.rewrite(project, AnalysisOptions.DEFAULT, monitor));
+                () -> WorkspaceAnalysis.rewrite(Selection.of(project), false, monitor));
     }
 
-    /** The CLI's analysis: the project's files, parsed standalone with the running JDK. */
-    private static RewriteResult standalone(IJavaProject project) throws Exception {
+    /** The CLI's analysis: the project's files, parsed standalone with the running JDK, at source level 11. */
+    static RewriteResult standalone(IJavaProject project, AnalysisOptions options) throws Exception {
         List<Path> files = new ArrayList<>(ProjectSources.of(project).units().keySet());
-        return new JdtAnalyzer().rewrite(new AnalysisRequest(files, List.of(), null, "11", AnalysisOptions.DEFAULT));
+        return new JdtAnalyzer().rewrite(new AnalysisRequest(files, List.of(), null, "11", options));
     }
 }
