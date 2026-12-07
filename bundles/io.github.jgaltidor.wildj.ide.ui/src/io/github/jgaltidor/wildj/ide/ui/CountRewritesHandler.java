@@ -70,6 +70,9 @@ public final class CountRewritesHandler extends AbstractHandler {
             message.append("\n\nThe analysis covered ").append(plural(dependents, "project"))
                     .append(" that depend").append(dependents == 1 ? "s" : "").append(" on it.");
         }
+        if (!result.ecjErrors().isEmpty()) {
+            message.append("\n\nSome rewrites were given up because Eclipse's compiler would reject the result.");
+        }
         if (!result.problems().isEmpty()) {
             message.append("\n\nThe project has ").append(plural(result.problems().size(), "compile error"))
                     .append(", which can make the analysis miss uses.");

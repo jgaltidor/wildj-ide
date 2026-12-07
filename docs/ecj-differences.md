@@ -1,6 +1,6 @@
 # Where Eclipse's compiler and javac differ on wildj's rewrites
 
-wildj checks its rewrites by compiling them with javac (its `CompileCheckTest`). Eclipse builds with its own compiler, ECJ, which is a separate implementation of the Java language, so the plugin's tests compile the rewritten code with ECJ too: the workspace build in `InputsOracleTest` and `DependentProjectsTest`. Where ECJ rejects rewritten code that javac accepts, the rewrite is valid Java, but it would still put an error in an Eclipse user's build. This file lists those cases.
+wildj checks its rewrites by compiling them with javac (its `CompileCheckTest`). Eclipse builds with its own compiler, ECJ, which is a separate implementation of the Java language. Where ECJ rejects rewritten code that javac accepts, the rewrite is valid Java, but it would still put an error in an Eclipse user's build. So the plugin compiles its edits with ECJ before offering them and gives up the rewrites ECJ rejects (`EcjCheck`, in `WorkspaceAnalysis`), and its tests build the rewritten projects in the workspace (ECJ) too. This file lists the cases found, so the plugin's tests can name the rewrites it gives up, and so they can be reported to Eclipse JDT.
 
 ## 1. Nested generic calls on a wildcard type (found 2026-12-06)
 
@@ -19,7 +19,7 @@ The method idItr(Iterator<? extends T>) in the type IList is not applicable for 
 
 **Why it's ECJ's bug:** the inner call returns `Iterator<? extends X>` (T = X); the outer call's argument is its capture, `Iterator<CAP>` with `CAP <: X`, which `Iterator<? extends T>` accepts with T = X (or T = CAP). A minimal example is in [`docs/ecj-examples/nested-wildcard-call`](ecj-examples/nested-wildcard-call); ECJ rejects it at every level from 8 to 21 (its batch compiler no longer takes `-1.7`).
 
-**Status:** recorded as a known difference in `InputsOracleTest` (`ECJ_ONLY`), so any other new error still fails the test. Decided 2026-12-06 (`docs/roadmap.md`, "Open", 6): (a) the plugin checks its changes with ECJ and gives up the rewrites that ECJ rejects; (c) report the bug to Eclipse JDT once wildj and wildj-ide are public, with the draft below.
+**Status:** the plugin gives these rewrites up: it compiles its edits with ECJ before offering them, and excludes the declarations around new errors (`EcjCheck`; done 2026-12-06). `InputsOracleTest` lists the CLI's edits given up (`ECJ_GIVEN_UP`: `idItr`'s parameter and return, `getIterator`'s return and its override's in `SpecialIList`) and the error that caused it (`ECJ_ERRORS`). Decided 2026-12-06 (`docs/roadmap.md`, "Open", 6): (a) the plugin checks its changes with ECJ and gives up the rewrites that ECJ rejects; (c) report the bug to Eclipse JDT once wildj and wildj-ide are public, with the draft below.
 
 **Reporting it (to do once the repositories are public).** Where: https://github.com/eclipse-jdt/eclipse.jdt.core/issues. First search the open and closed issues there for "capture" and "not applicable for the arguments" with nested generic method calls, in case it is known or fixed; if fixed, note the version here and in `InputsOracleTest`. Before filing, run the reproduction again with the latest Eclipse and update the versions. The draft needs nothing from this repository: the example is self-contained.
 

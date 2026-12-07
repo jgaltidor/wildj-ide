@@ -91,6 +91,8 @@ Eclipse may show a warning that no JRE strictly compatible with JavaSE-11 is ins
 
 If other projects in the workspace depend on the one you selected, the analysis covers them too, because a change to a public declaration can break the code that uses it, and the dialog says how many it covered. Edits can then fall in those projects as well.
 
+wildj checks its rewrites with the Java compiler, javac. The plugin also compiles them with Eclipse's own compiler, which rejects some code javac accepts, and gives up those rewrites; the dialog then says that some rewrites were given up. That way the edits are checked against the compiler your Eclipse build uses.
+
 The command is in the menu only when exactly one Java project is selected, and it is greyed out for anything else. If the project has compile errors, the dialog says so too: errors can hide uses from the analysis.
 
 You can run it on any Java project in your workspace the same way.

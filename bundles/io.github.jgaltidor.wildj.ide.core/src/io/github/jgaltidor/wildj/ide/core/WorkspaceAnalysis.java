@@ -55,6 +55,14 @@ import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
  * Exclusions only take rewrites away, and every batch sees the same
  * exclusions, so this ends; then each batch's edits are exactly the union's
  * edits in the files it sees, and the union is the result.
+ *
+ * <p>Then Eclipse's compiler must accept the result ({@link EcjCheck};
+ * {@code docs/roadmap.md}, "Open", 6). wildj checks rewrites with javac, and
+ * ECJ rejects some valid code javac accepts. Each batch's sources are compiled
+ * with the edits applied, and every error that wasn't there before excludes
+ * the member around it, as a disagreement does; then everything runs again.
+ * If an exclusion doesn't help (the names were already excluded), every edit
+ * is given up.
  */
 public final class WorkspaceAnalysis {
 
@@ -67,11 +75,18 @@ public final class WorkspaceAnalysis {
      *                 to compilation units and to the text analyzed
      * @param projects the projects analyzed: the selection's, then the
      *                 projects that depend on it
-     * @param excluded the declarations excluded because batches disagreed
-     * @param rounds   how many times the batches ran
+     * @param excluded  the declarations excluded because batches disagreed
+     *                  or because ECJ rejected the edits around them
+     * @param rounds    how many times the batches ran
+     * @param ecjErrors the errors Eclipse's compiler reported in edited code
+     *                  that wildj's edits had before the exclusions (an
+     *                  earlier round's): the reason for some exclusions
+     * @param gaveUp    true if no edit is kept because an exclusion didn't
+     *                  help (the analysis couldn't be made safe otherwise)
      */
     public record Result(List<Edit> edits, List<Problem> problems, Map<Path, ProjectSources> sources,
-            List<IJavaProject> projects, List<String> excluded, int rounds) {
+            List<IJavaProject> projects, List<String> excluded, int rounds, List<Problem> ecjErrors,
+            boolean gaveUp) {
 
         public Result {
             edits = List.copyOf(edits);
@@ -79,6 +94,7 @@ public final class WorkspaceAnalysis {
             sources = Map.copyOf(sources);
             projects = List.copyOf(projects);
             excluded = List.copyOf(excluded);
+            ecjErrors = List.copyOf(ecjErrors);
         }
 
         /** The compilation unit an edit's or problem's file comes from, or null. */
@@ -115,7 +131,7 @@ public final class WorkspaceAnalysis {
         projects.add(project);
         projects.addAll(dependents);
         if (selection.empty()) {
-            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0);
+            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0, List.of(), false);
         }
 
         List<ProjectSources> batches = new ArrayList<>();
@@ -125,9 +141,11 @@ public final class WorkspaceAnalysis {
         }
 
         TreeSet<String> excluded = new TreeSet<>();
+        Set<Problem> ecjErrors = new LinkedHashSet<>();
+        Map<ProjectSources, List<EcjCheck.Error>> before = new HashMap<>();
         JdtAnalyzer analyzer = new JdtAnalyzer();
         for (int round = 1;; round++) {
-            progress.setWorkRemaining(batches.size() * 10 + 10);
+            progress.setWorkRemaining(batches.size() * 20 + 10);
             List<RewriteResult> results = new ArrayList<>();
             for (ProjectSources batch : batches) {
                 progress.subTask(batch.parserProject().getElementName());
@@ -139,19 +157,40 @@ public final class WorkspaceAnalysis {
                     throw new OperationCanceledException();
                 }
             }
-            Set<Key> disagreements = disagreements(batches, results);
-            if (disagreements.isEmpty()) {
-                return result(batches, results, projects, excluded, round);
-            }
             Set<String> names = new TreeSet<>();
+            Set<Key> disagreements = disagreements(batches, results);
             for (Key k : disagreements) {
                 names.add(declarationAt(sourcesOf(batches, k.file()).unit(k.file()), k.offset()));
             }
+            if (disagreements.isEmpty()) {
+                Result agreed = result(batches, results, projects, excluded, round, ecjErrors);
+                List<EcjCheck.Error> added = new ArrayList<>();
+                for (ProjectSources batch : batches) {
+                    progress.subTask("Checking " + batch.parserProject().getElementName()
+                            + " with Eclipse's compiler");
+                    if (agreed.edits().stream().noneMatch(e -> batch.unit(e.file()) != null)) {
+                        progress.worked(10);
+                        continue;
+                    }
+                    if (!before.containsKey(batch)) {
+                        before.put(batch, EcjCheck.errors(batch, progress.split(5)));
+                    }
+                    added.addAll(EcjCheck.added(before.get(batch),
+                            EcjCheck.errors(batch, agreed.edits(), progress.split(5))));
+                }
+                if (added.isEmpty()) {
+                    return agreed;
+                }
+                for (EcjCheck.Error e : added) {
+                    ecjErrors.add(new Problem(e.file(), e.line(), e.message()));
+                    names.add(declarationAt(sourcesOf(batches, e.file()).unit(e.file()), e.offset()));
+                }
+            }
             if (!excluded.addAll(names)) {
-                // No progress: a name doesn't select the edit's declaration as wildj
-                // names it. Give up every edit rather than risk an unsound one.
+                // No progress: a name doesn't select the declarations as wildj
+                // names them. Give up every edit rather than risk an unsound one.
                 return new Result(List.of(), problems(results), sources(batches), projects,
-                        List.copyOf(excluded), round);
+                        List.copyOf(excluded), round, List.copyOf(ecjErrors), true);
             }
         }
     }
@@ -178,14 +217,15 @@ public final class WorkspaceAnalysis {
     }
 
     private static Result result(List<ProjectSources> batches, List<RewriteResult> results,
-            List<IJavaProject> projects, Set<String> excluded, int rounds) {
+            List<IJavaProject> projects, Set<String> excluded, int rounds, Set<Problem> ecjErrors) {
         Map<Key, Edit> edits = new LinkedHashMap<>();
         for (RewriteResult r : results) {
             r.edits().forEach(e -> edits.putIfAbsent(Key.of(e), e));
         }
         List<Edit> sorted = new ArrayList<>(edits.values());
         sorted.sort(Comparator.comparing((Edit e) -> e.file().toString()).thenComparingInt(Edit::offset));
-        return new Result(sorted, problems(results), sources(batches), projects, List.copyOf(excluded), rounds);
+        return new Result(sorted, problems(results), sources(batches), projects, List.copyOf(excluded), rounds,
+                List.copyOf(ecjErrors), false);
     }
 
     private static List<Problem> problems(List<RewriteResult> results) {
