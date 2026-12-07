@@ -110,6 +110,17 @@ public final class Changes {
                 status.addWarning(p.file().getFileName() + ":" + p.line() + ": " + p.message());
             }
         }
+        if (result.gaveUp()) {
+            status.addWarning("wildj gave up every rewrite: excluding the declarations it couldn't make safe"
+                    + " didn't help.");
+        }
+        if (!result.ecjErrors().isEmpty()) {
+            status.addInfo("Some rewrites were given up because Eclipse's compiler would reject the result"
+                    + " (javac accepts it): " + result.ecjErrors().size() + " error"
+                    + (result.ecjErrors().size() == 1 ? "" : "s") + ", for example "
+                    + result.ecjErrors().get(0).file().getFileName() + ":" + result.ecjErrors().get(0).line()
+                    + ": " + result.ecjErrors().get(0).message());
+        }
         if (result.edits().isEmpty()) {
             status.addInfo("No declaration in the selection can be generalized safely.");
         }

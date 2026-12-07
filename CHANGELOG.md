@@ -14,6 +14,8 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 - `core` (Phase 2): `Selection` (selected projects, folders, packages, files, types and members as wildj's `only`); `WorkspaceAnalysis`, which analyzes the selection's project and every workspace project that depends on it, one batch each, excluding declarations the batches disagree on until they agree; `Changes`, which turns wildj's edits into LTK changes (one per file, each edit with its explanation), refuses files whose text changed since the analysis, and reports compile errors as warnings.
 - `docs/ecj-differences.md`: a rewrite Eclipse's compiler rejects and javac accepts (an ECJ bug), with an example.
 
+- An ECJ check (`EcjCheck`): before edits are offered, the changed sources are compiled with Eclipse's compiler, and rewrites it would reject (though javac accepts them) are given up, with the reason in the refactoring status.
+
 ### Changed
 - "Count Wildcard Rewrites" also analyzes the projects that depend on the selected one.
 
