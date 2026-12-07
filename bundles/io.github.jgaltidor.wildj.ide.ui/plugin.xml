@@ -2,18 +2,37 @@
 <?eclipse version="3.4"?>
 <plugin>
    <!--
-     Phase 1's command: runs wildj on the selected Java project and reports
-     how many edits it would make, to show wildj runs inside Eclipse on the
-     IDE's JDT. Phase 3 replaces it with the refactoring.
+     The refactoring "Generalize Types with Wildcards", in three places:
+     - the main Refactor menu, next to Infer Generic Type Arguments and
+       Generalize Declared Type (JDT's typeGroup3);
+     - the Refactor submenu of the context menu of Java elements in views
+       (the Package Explorer, the Project Explorer, ...), in the same group;
+     - the Java editor's context menu, after its Source and Refactor submenus.
+     And a command, for key bindings and Quick Access.
+
+     Each place takes the extension point that reaches it (tested by
+     RefactoringUiTest): JDT's Refactor menus are built by its action set and
+     its action groups, which org.eclipse.ui.menus contributions don't reach,
+     so they take the older actionSets and popupMenus. In the Java editor,
+     JDT empties and refills its Refactor submenu each time it opens, so
+     nothing can be added there.
    -->
+   <extension point="org.eclipse.ui.commands">
+      <command
+            id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes"
+            categoryId="org.eclipse.jdt.ui.category.refactoring"
+            name="Generalize Types with Wildcards"
+            description="Adds or generalizes wildcards (? extends, ? super) in the selected Java elements, where that makes them more reusable without breaking compilation.">
+      </command>
+   </extension>
    <!--
-     A Java project: the Package Explorer shows it as an IJavaProject, the
-     Project Explorer as an IProject with the Java nature.
+     Enabled on Java elements selected in a view (a Java project selected
+     as a resource included), or in a Java editor.
    -->
    <extension point="org.eclipse.core.expressions.definitions">
-      <definition id="io.github.jgaltidor.wildj.ide.ui.isJavaProject">
+      <definition id="io.github.jgaltidor.wildj.ide.ui.isJavaElement">
          <or>
-            <adapt type="org.eclipse.jdt.core.IJavaProject"/>
+            <adapt type="org.eclipse.jdt.core.IJavaElement"/>
             <adapt type="org.eclipse.core.resources.IProject">
                <test property="org.eclipse.core.resources.projectNature"
                      value="org.eclipse.jdt.core.javanature"/>
@@ -21,39 +40,96 @@
          </or>
       </definition>
    </extension>
-   <extension point="org.eclipse.ui.commands">
-      <command
-            id="io.github.jgaltidor.wildj.ide.ui.countRewrites"
-            name="Count Wildcard Rewrites"
-            description="Runs wildj on the selected Java project and reports how many wildcards it would add or generalize, without changing anything.">
-      </command>
-   </extension>
    <extension point="org.eclipse.ui.handlers">
       <handler
-            class="io.github.jgaltidor.wildj.ide.ui.CountRewritesHandler"
-            commandId="io.github.jgaltidor.wildj.ide.ui.countRewrites">
+            class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesHandler"
+            commandId="io.github.jgaltidor.wildj.ide.ui.generalizeTypes">
          <enabledWhen>
-            <with variable="selection">
-               <count value="1"/>
-               <iterate>
-                  <reference definitionId="io.github.jgaltidor.wildj.ide.ui.isJavaProject"/>
-               </iterate>
-            </with>
+            <or>
+               <with variable="activePartId">
+                  <equals value="org.eclipse.jdt.ui.CompilationUnitEditor"/>
+               </with>
+               <with variable="selection">
+                  <and>
+                     <instanceof value="org.eclipse.jface.viewers.IStructuredSelection"/>
+                     <iterate ifEmpty="false">
+                        <reference definitionId="io.github.jgaltidor.wildj.ide.ui.isJavaElement"/>
+                     </iterate>
+                  </and>
+               </with>
+            </or>
          </enabledWhen>
       </handler>
    </extension>
-   <extension point="org.eclipse.ui.menus">
-      <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=additions">
-         <command commandId="io.github.jgaltidor.wildj.ide.ui.countRewrites">
-            <visibleWhen checkEnabled="false">
-               <with variable="selection">
-                  <count value="1"/>
-                  <iterate>
-                     <reference definitionId="io.github.jgaltidor.wildj.ide.ui.isJavaProject"/>
-                  </iterate>
-               </with>
-            </visibleWhen>
-         </command>
-      </menuContribution>
+   <!-- The main Refactor menu: an action set shown with JDT's coding actions (the same parts). -->
+   <extension point="org.eclipse.ui.actionSets">
+      <actionSet
+            id="io.github.jgaltidor.wildj.ide.ui.actionSet"
+            label="Generalize Types with Wildcards"
+            description="The refactoring Generalize Types with Wildcards, in the Refactor menu."
+            visible="false">
+         <!--
+           JDT's Refactor menu, declared again with its groups in JDT's
+           order: action sets can be processed before JDT's, and Eclipse
+           merges menus with the same ID.
+         -->
+         <menu
+               id="org.eclipse.jdt.ui.refactoring.menu"
+               label="Refac&amp;tor"
+               path="edit">
+            <separator name="undoRedoGroup"/>
+            <separator name="reorgGroup"/>
+            <separator name="codingGroup"/>
+            <separator name="reorgGroup2"/>
+            <separator name="typeGroup"/>
+            <separator name="typeGroup2"/>
+            <separator name="codingGroup2"/>
+            <separator name="typeGroup3"/>
+            <separator name="scriptGroup"/>
+         </menu>
+         <action
+               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.menuAction"
+               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
+               label="Generalize Types with &amp;Wildcards..."
+               menubarPath="org.eclipse.jdt.ui.refactoring.menu/typeGroup3">
+         </action>
+      </actionSet>
+   </extension>
+   <extension point="org.eclipse.ui.actionSetPartAssociations">
+      <actionSetPartAssociation targetID="io.github.jgaltidor.wildj.ide.ui.actionSet">
+         <part id="org.eclipse.jdt.ui.PackageExplorer"/>
+         <part id="org.eclipse.jdt.ui.TypeHierarchy"/>
+         <part id="org.eclipse.jdt.ui.CompilationUnitEditor"/>
+         <part id="org.eclipse.jdt.ui.ProjectsView"/>
+         <part id="org.eclipse.jdt.ui.PackagesView"/>
+         <part id="org.eclipse.jdt.ui.TypesView"/>
+         <part id="org.eclipse.jdt.ui.MembersView"/>
+      </actionSetPartAssociation>
+   </extension>
+   <extension point="org.eclipse.ui.popupMenus">
+      <!-- Context menus of Java elements: JDT's Refactor submenu, by its ID. -->
+      <objectContribution
+            id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.elements"
+            objectClass="org.eclipse.jdt.core.IJavaElement"
+            adaptable="true">
+         <action
+               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.elementsAction"
+               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
+               label="Generalize Types with &amp;Wildcards..."
+               menubarPath="org.eclipse.jdt.ui.refactoring.menu/typeGroup3"
+               enablesFor="+">
+         </action>
+      </objectContribution>
+      <!-- The Java editor's context menu: the group of its Source and Refactor submenus. -->
+      <viewerContribution
+            id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.editor"
+            targetID="#CompilationUnitEditorContext">
+         <action
+               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.editorAction"
+               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
+               label="Generalize Types with &amp;Wildcards..."
+               menubarPath="group.reorganize">
+         </action>
+      </viewerContribution>
    </extension>
 </plugin>

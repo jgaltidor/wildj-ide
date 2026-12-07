@@ -150,7 +150,7 @@ class ChangesTest {
 
         RefactoringStatus status = Changes.status(result);
 
-        assertEquals(RefactoringStatus.WARNING, status.getSeverity());
+        assertEquals(RefactoringStatus.WARNING, status.getEntries()[0].getSeverity());
         assertTrue(status.getEntries()[1].getMessage().startsWith("Broken.java:4: "), status::toString);
     }
 }

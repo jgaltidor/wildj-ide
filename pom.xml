@@ -33,6 +33,7 @@
     <module>bundles/io.github.jgaltidor.wildj.ide.core</module>
     <module>bundles/io.github.jgaltidor.wildj.ide.ui</module>
     <module>tests/io.github.jgaltidor.wildj.ide.core.tests</module>
+    <module>tests/io.github.jgaltidor.wildj.ide.ui.tests</module>
     <module>features/io.github.jgaltidor.wildj.ide.feature</module>
     <module>releng/io.github.jgaltidor.wildj.ide.site</module>
   </modules>

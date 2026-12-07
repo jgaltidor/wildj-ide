@@ -1,0 +1,112 @@
+package io.github.jgaltidor.wildj.ide.core;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.IMember;
+import org.eclipse.jdt.core.IMethod;
+import org.eclipse.jdt.core.IPackageFragment;
+import org.eclipse.jdt.core.IType;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.ltk.core.refactoring.Refactoring;
+import org.eclipse.ltk.core.refactoring.RefactoringDescriptor;
+import org.eclipse.ltk.core.refactoring.RefactoringStatus;
+
+/**
+ * "Generalize Types with Wildcards" as the refactoring history records it,
+ * to show it and to run it again (for example from a refactoring script).
+ *
+ * <p>Its arguments: {@code element1}, {@code element2}, ... are the selected
+ * elements' JDT handle identifiers ({@link IJavaElement#getHandleIdentifier}),
+ * and {@code bodies} is {@code true} or {@code false}.
+ */
+public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
+
+    static final String ELEMENT = "element";
+    static final String BODIES = "bodies";
+
+    private final Map<String, String> arguments;
+
+    /**
+     * A descriptor as the refactoring history reads it back.
+     *
+     * @throws IllegalArgumentException if {@code arguments} has no element or
+     *                                  an argument this refactoring doesn't take
+     */
+    public GeneralizeTypesDescriptor(String project, String description, String comment,
+            Map<String, String> arguments, int flags) {
+        super(GeneralizeTypesRefactoring.ID, project, description, comment, flags);
+        this.arguments = Collections.unmodifiableMap(new TreeMap<>(arguments));
+        if (!this.arguments.containsKey(ELEMENT + 1)) {
+            throw new IllegalArgumentException("no " + ELEMENT + "1 argument");
+        }
+        for (String key : this.arguments.keySet()) {
+            if (!key.equals(BODIES) && !key.matches(ELEMENT + "[1-9][0-9]*")) {
+                throw new IllegalArgumentException("unknown argument " + key);
+            }
+        }
+    }
+
+    /** The descriptor of {@code refactoring}, whose selection was accepted. */
+    static GeneralizeTypesDescriptor of(GeneralizeTypesRefactoring refactoring) {
+        Map<String, String> arguments = new TreeMap<>();
+        List<IJavaElement> elements = refactoring.elements();
+        for (int i = 0; i < elements.size(); i++) {
+            arguments.put(ELEMENT + (i + 1), elements.get(i).getHandleIdentifier());
+        }
+        arguments.put(BODIES, Boolean.toString(refactoring.bodies()));
+        String project = refactoring.selection().project().getElementName();
+        String what = elements.size() == 1 ? "'" + label(elements.get(0)) + "'"
+                : elements.size() + " elements of '" + project + "'";
+        StringBuilder comment = new StringBuilder("Generalize types with wildcards in:");
+        for (IJavaElement e : elements) {
+            comment.append("\n- ").append(label(e));
+        }
+        comment.append("\nAnalyze method bodies: ").append(refactoring.bodies() ? "yes" : "no");
+        return new GeneralizeTypesDescriptor(project, "Generalize types with wildcards in " + what,
+                comment.toString(), arguments, STRUCTURAL_CHANGE | MULTI_CHANGE);
+    }
+
+    /** A type's qualified name, a member's type and name, else the element's name. */
+    static String label(IJavaElement e) {
+        return switch (e) {
+            case IType t -> t.getFullyQualifiedName('.');
+            case IMethod m -> label(m.getDeclaringType()) + "." + m.getElementName() + "()";
+            case IMember m when m.getDeclaringType() != null -> label(m.getDeclaringType()) + "."
+                    + m.getElementName();
+            case IPackageFragment p when p.isDefaultPackage() -> "(default package)";
+            default -> e.getElementName();
+        };
+    }
+
+    /** The arguments, as the refactoring history stores them. */
+    public Map<String, String> arguments() {
+        return arguments;
+    }
+
+    /**
+     * The refactoring this descriptor records, with the same elements and
+     * options; null, with a fatal error in {@code status}, if an element no
+     * longer exists.
+     */
+    @Override
+    public Refactoring createRefactoring(RefactoringStatus status) {
+        List<IJavaElement> elements = new ArrayList<>();
+        for (int i = 1; arguments.containsKey(ELEMENT + i); i++) {
+            IJavaElement e = JavaCore.create(arguments.get(ELEMENT + i));
+            if (e == null || !e.exists()) {
+                status.addFatalError("An element this refactoring changed no longer exists: "
+                        + arguments.get(ELEMENT + i));
+                return null;
+            }
+            elements.add(e);
+        }
+        GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(elements);
+        refactoring.setBodies(Boolean.parseBoolean(arguments.get(BODIES)));
+        return refactoring;
+    }
+}

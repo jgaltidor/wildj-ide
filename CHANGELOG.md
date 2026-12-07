@@ -16,8 +16,12 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 - An ECJ check (`EcjCheck`): before edits are offered, the changed sources are compiled with Eclipse's compiler, and rewrites it would reject (though javac accepts them) are given up, with the reason in the refactoring status.
 
+- The refactoring "Generalize Types with Wildcards" (Phase 3): in the main Refactor menu, the Refactor submenu of Java elements' context menus, and the Java editor's context menu (on the member at the caret); a wizard with the option to analyze method bodies, then LTK's preview with each edit's explanation; undo, and the refactoring history (`GeneralizeTypesRefactoring`, `GeneralizeTypesDescriptor`, `GeneralizeTypesContribution` in `core`). Nothing to generalize stops the refactoring with a message.
+- UI tests (`tests/io.github.jgaltidor.wildj.ide.ui.tests`), run by `mvn verify` in a workbench window.
+
 ### Changed
 - "Count Wildcard Rewrites" also analyzes the projects that depend on the selected one.
 
 ### Removed
 - `ProjectAnalysis`, replaced by `WorkspaceAnalysis`.
+- The command "Count Wildcard Rewrites", replaced by the refactoring.

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>io.github.jgaltidor</groupId>
+    <artifactId>wildj-ide-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+  <artifactId>io.github.jgaltidor.wildj.ide.ui.tests</artifactId>
+  <packaging>eclipse-test-plugin</packaging>
+
+  <properties>
+    <ui.test.vmargs></ui.test.vmargs>
+  </properties>
+
+  <profiles>
+    <!-- SWT on macOS must run on the process's first thread. -->
+    <profile>
+      <id>macos</id>
+      <activation>
+        <os>
+          <family>mac</family>
+        </os>
+      </activation>
+      <properties>
+        <ui.test.vmargs>-XstartOnFirstThread</ui.test.vmargs>
+      </properties>
+    </profile>
+  </profiles>
+
+  <build>
+    <plugins>
+      <!--
+        A real workbench (the IDE application, with JDT's UI): the tests open
+        the menus and run the wizard. It opens a window on the desktop
+        (on Linux without a display, run it under Xvfb).
+      -->
+      <plugin>
+        <groupId>org.eclipse.tycho</groupId>
+        <artifactId>target-platform-configuration</artifactId>
+        <version>${tycho.version}</version>
+        <configuration>
+          <dependency-resolution>
+            <extraRequirements>
+              <!--
+                The IDE application. Not the platform and JDT features: they
+                bring artifacts (Ant's lib/*.jar, a root zip) that Maven's
+                dependency collection rejects ("Invalid Collect Request").
+              -->
+              <requirement>
+                <type>eclipse-plugin</type>
+                <id>org.eclipse.ui.ide.application</id>
+                <versionRange>0.0.0</versionRange>
+              </requirement>
+            </extraRequirements>
+          </dependency-resolution>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.eclipse.tycho</groupId>
+        <artifactId>tycho-surefire-plugin</artifactId>
+        <version>${tycho.version}</version>
+        <configuration>
+          <useUIHarness>true</useUIHarness>
+          <useUIThread>true</useUIThread>
+          <application>org.eclipse.ui.ide.workbench</application>
+          <trimStackTrace>false</trimStackTrace>
+          <argLine>${ui.test.vmargs}</argLine>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
