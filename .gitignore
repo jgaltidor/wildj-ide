@@ -15,3 +15,8 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Eclipse's files for the sample project, written when it is imported
+examples/*/.project
+examples/*/.classpath
+examples/*/.settings/

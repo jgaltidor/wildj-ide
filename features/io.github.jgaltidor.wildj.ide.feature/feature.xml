@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the update site installs: the plugin's bundles and wildj. JDT and the platform come from the IDE. -->
+<feature
+      id="io.github.jgaltidor.wildj.ide.feature"
+      label="wildj: Generalize Types with Wildcards"
+      version="0.1.0.qualifier"
+      provider-name="John Altidor">
+   <description>
+      Refactors Java generics by inferring wildcards: adds or generalizes use-site wildcards
+      (? extends, ? super) where that makes declarations more reusable without breaking compilation.
+   </description>
+   <license url="https://www.apache.org/licenses/LICENSE-2.0">
+      Apache License 2.0
+   </license>
+   <requires>
+      <import plugin="org.eclipse.jdt.core" version="3.47.0" match="compatible"/>
+      <import plugin="org.eclipse.ui"/>
+   </requires>
+   <plugin id="io.github.jgaltidor.wildj" version="0.0.0"/>
+   <plugin id="io.github.jgaltidor.wildj.ide.core" version="0.0.0"/>
+   <plugin id="io.github.jgaltidor.wildj.ide.ui" version="0.0.0"/>
+</feature>

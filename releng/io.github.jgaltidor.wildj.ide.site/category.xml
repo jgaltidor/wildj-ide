@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The p2 update site (target/repository after mvn verify). -->
+<site>
+   <feature id="io.github.jgaltidor.wildj.ide.feature">
+      <category name="wildj"/>
+   </feature>
+   <category-def name="wildj" label="wildj"/>
+</site>
