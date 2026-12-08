@@ -47,7 +47,7 @@ The update site is the folder
 <wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository
 ```
 
-It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plugins`. The same files are also zipped in `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/io.github.jgaltidor.wildj.ide.site-1.0.0-SNAPSHOT.zip`.
+It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plugins`. The same files are also zipped in `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/io.github.jgaltidor.wildj.ide.site-1.1.0-SNAPSHOT.zip`.
 
 ## 3. Install the plugin into Eclipse
 
@@ -190,7 +190,7 @@ mvn package
 
 **After you rebuild** (with either command), install again as in step 3: each build's version ends in its build time (for example `1.0.0.20261208031745`), so Eclipse installs it as an update of the one installed. The update site entry from before is still in the **Work with:** list, so you can pick it there instead of adding it again.
 
-**If wildj changed too**, uninstall the plugin first, then install again: wildj's bundle keeps the same version (`1.0.0`) in every build, so an update would keep the old wildj:
+**If wildj changed too**, uninstall the plugin first, then install again: wildj's bundle keeps the same version (`1.1.0`) in every build, so an update would keep the old wildj:
 
 1. **Help > About Eclipse IDE > Installation Details**, tab **Installed Software**.
 2. Select **wildj: Generalize Types with Wildcards** and click **Uninstall...**, then **Finish**, then **Restart Now**.
@@ -198,7 +198,7 @@ mvn package
 
 ## 9. Troubleshooting
 
-- **`mvn verify` fails with "Could not resolve ... io.github.jgaltidor:wildj:1.0.0"**: wildj isn't in Maven local. Run `./gradlew publishToMavenLocal` in `<wildj>`.
+- **`mvn verify` fails with "Could not resolve ... io.github.jgaltidor:wildj:1.1.0"**: wildj isn't in Maven local. Run `./gradlew publishToMavenLocal` in `<wildj>`.
 - **The install says "Cannot complete the install because one or more required items could not be found", naming `org.eclipse.jdt.core`**: your Eclipse is older than 2023-12 or has no Java tools. The plugin needs JDT Core 3.36 or later and Java 17.
 - **macOS says "Eclipse" needs to be updated, or won't open it**: that Eclipse is too old for current macOS (and for the plugin). Download 2023-12 or later (step 1).
 - **The install window lists something unsigned, installing the release**: click **Cancel**, and report it. Every release is signed; step 3, item 9, shows the windows to expect.
