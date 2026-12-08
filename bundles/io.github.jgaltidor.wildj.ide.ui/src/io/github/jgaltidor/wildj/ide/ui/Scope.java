@@ -7,7 +7,7 @@ import org.eclipse.ui.IWorkbenchPart;
 
 /**
  * What a menu item generalizes: the whole project of the selection
- * ("Generalize Types with Wildcards...") or the selection itself
+ * ("Generalize Types in Project with Wildcards...") or the selection itself
  * ("Generalize Types in Selection with Wildcards..."). {@code plugin.xml}
  * picks one with the class's initialization data: {@code Class:selection}
  * for the selection, nothing for the project.

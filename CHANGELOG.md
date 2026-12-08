@@ -4,6 +4,10 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+- **Generalize Types with Wildcards...** is now **Generalize Types in Project with Wildcards...**, so it reads as the counterpart of **Generalize Types in Selection with Wildcards...**; the commands are renamed the same way. The refactoring keeps its name (the wizard, **Edit > Undo**, the history).
+- In the Java editor both items are in the context menu's **Refactor** submenu, first in its last group (before Generalize Declared Type and Infer Generic Type Arguments), as in the Package Explorer; they were in the context menu itself. JDT rebuilds that submenu each time it opens, so `EditorRefactorMenu` adds them after each rebuild; if JDT's submenu isn't found, they stay in the context menu itself. `RefactoringUiTest` checks their place on Eclipse 2023-12 and 2026-09.
+
 ## [1.1.1] - 2026-12-08
 
 ### Changed
