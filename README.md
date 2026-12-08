@@ -8,15 +8,69 @@ First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, f
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how the plugin is built and how its code works, and the steps that created it.
 - [`docs/roadmap.md`](docs/roadmap.md): the plan, its phases and decisions.
 
-Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. Next: checks on large real projects (the roadmap's Phase 4), then distribution and VS Code.
+Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. It has been checked on the paper's five libraries and on three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT): the same edits as wildj's command line, and no new build errors in Eclipse after applying them. Next: CI and distribution, then VS Code (see the roadmap).
 
-## Building
+## Quick start
 
-Needs JDK 21, Maven 3.9 or later, and wildj in Maven local:
+This builds the plugin, installs it into Eclipse and runs it on a Java project. [`docs/user-guide.md`](docs/user-guide.md) has the same steps in more detail, with a sample project and what to expect at each step.
+
+**You need:** Eclipse 2026-09 (4.41) or later, with the Java tools (for example the "Eclipse IDE for Java Developers" package); JDK 21 and Maven 3.9 or later; and a clone of [`wildj`](https://github.com/jgaltidor/wildj) next to this one.
+
+In the paths below, `<wildj-ide>` is your clone of this repository (for example `~/repos/wildj-ide`) and `<wildj>` is your clone of wildj, in the same parent folder (`~/repos/wildj`).
+
+### 1. Build the update site
 
 ```
-cd ../wildj && ./gradlew publishToMavenLocal && cd -
+cd <wildj>
+./gradlew publishToMavenLocal
+cd <wildj-ide>
 mvn verify
 ```
 
-`mvn verify` builds the bundles, runs the tests headless, and writes a p2 update site to `releng/io.github.jgaltidor.wildj.ide.site/target/repository`. To install it in Eclipse and try it, follow [`docs/user-guide.md`](docs/user-guide.md).
+The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its UI tests open an Eclipse window for a few seconds: leave it alone until it closes. The build ends with `BUILD SUCCESS` and writes the update site, the folder Eclipse installs from (the build's last step: if the build fails, this folder isn't there; look for the first error above `BUILD FAILURE`):
+
+```
+<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository
+```
+
+### 2. Install the plugin into Eclipse
+
+1. In Eclipse, choose **Help > Install New Software...**.
+2. Next to **Work with:**, click **Add...**. In the **Add Repository** dialog, click **Local...** and select the update site folder from step 1, `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository` (the one that contains `content.jar`; select the folder itself, without opening it). On macOS, **Cmd+Shift+G** in the folder chooser lets you paste the path. Type `wildj (local build)` in **Name** and click **Add**.
+3. Check the category **wildj** (the feature **wildj: Generalize Types with Wildcards**), and click **Next**, then **Next** again.
+4. Select **I accept the terms of the license agreement** and click **Finish**.
+5. Eclipse installs in the background, then opens a window asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Unsigned**, which enables **Trust Selected**, then click **Trust Selected**.
+6. Click **Restart Now**.
+
+**Help > About Eclipse IDE > Installation Details** (**Eclipse > About Eclipse IDE** on macOS) now lists **wildj: Generalize Types with Wildcards**.
+
+### 3. Run the refactoring
+
+1. Open a Java project, for example the sample: **File > Import... > Maven > Existing Maven Projects**, click **Next**, then **Browse...** and select the folder `<wildj-ide>/examples/sample-project` ([`examples/sample-project`](examples/sample-project) in this repository), and click **Finish**.
+2. In the **Package Explorer**, right-click the project (or a package, file, type or member) and choose **Refactor > Generalize Types with Wildcards...**. In the Java editor, right-click inside a member and choose **Generalize Types with Wildcards...** (in the context menu itself, not its **Refactor** submenu).
+3. The **Generalize Types with Wildcards** window opens. Leave **Analyze method bodies** unchecked to infer from signatures only, or check it to also infer from how method bodies use their variables. Click **Preview >**.
+4. The preview lists each edit with its reason, for example `Source<Animal> -> Source<? extends Animal>: zoo.Source's T is covariant.` Click an edit to see it in **Original Source** and **Refactored Source**; uncheck one to leave it out.
+5. Click **OK** to apply the edits. On the sample project, `Shelter.java` gets three edits.
+
+To undo, choose **Edit > Undo Generalize Types with Wildcards** from the menu bar, with the Package Explorer active: every edit is undone together. Cmd+Z in a Java editor you opened after the refactoring only undoes typing in that editor, not the refactoring. If the projects have compile errors, a window lists them first, because they can hide uses from the analysis: click **Continue** to see the preview anyway, or **Cancel** to fix them first.
+
+To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn verify`: it writes the same update site in seconds, without running the tests (run `mvn verify` before committing). Every build has a newer version (its build time), so installing it again (step 2) updates the plugin in place. If wildj changed, run `./gradlew publishToMavenLocal` in `<wildj>` first, and [uninstall](#uninstall) the plugin before installing again: wildj's own bundle keeps the same version in every build, so Eclipse would keep the old one (user guide, section 8).
+
+### Limits to know
+
+- **Java 7 features are what it refactors well.** Near lambdas, method references and `var` it gives up rewrites instead of risking a compile error. It has no rules for Java 12+ features (records, sealed types, patterns) and doesn't yet refuse projects at source level 12 or newer: use it on Java 11 or older code.
+- **It sees only the workspace.** It checks the uses of a declaration in the selected project and the workspace projects that depend on it. If code outside the workspace compiles against the project's public API, a changed public signature can break that code.
+- **Large projects take time:** about 30 seconds for Guava 33 (610 files), a few seconds for most projects.
+
+### Uninstall
+
+1. Choose **Help > About Eclipse IDE** (**Eclipse > About Eclipse IDE** on macOS), then click **Installation Details**.
+2. On the **Installed Software** tab, select **wildj: Generalize Types with Wildcards** and click **Uninstall...**.
+3. The **Uninstall** window lists the feature: click **Finish**.
+4. Click **Restart Now**.
+
+After the restart, **Generalize Types with Wildcards** is gone from the Refactor menus. To remove the update site too: **Help > Install New Software...**, click **Manage...**, select `wildj (local build)` and click **Remove**, then **Apply and Close**.
+
+## Building and testing
+
+`mvn verify` (step 1 above) builds the bundles, runs the fast tests headless, and writes the p2 update site. `mvn package` writes the same update site without running any tests (the tests run in Maven's `integration-test` phase, after `package`): a few seconds, for trying a change in Eclipse. `mvn verify -Plibraries` runs the tests on whole libraries (with `JDK7_RT` and `JDK8_HOME` set; see [`DEVELOPMENT.md`](DEVELOPMENT.md)).

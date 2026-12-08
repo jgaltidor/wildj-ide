@@ -30,6 +30,9 @@
     <tests.excludedGroups>libraries</tests.excludedGroups>
     <tests.groups></tests.groups>
     <ui.tests.skip>false</ui.tests.skip>
+    <!-- Each build's time (UTC), not Maven's fixed 1980 default: Tycho's qualifiers come from it (below). -->
+    <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
+    <project.build.outputTimestamp>${maven.build.timestamp}</project.build.outputTimestamp>
   </properties>
 
   <modules>
@@ -87,22 +90,18 @@
           </environments>
         </configuration>
       </plugin>
-      <!-- Qualifiers from the last commit's time, so each build of a new commit is an update. -->
+      <!--
+        Qualifiers from the build's time, to the second, so every build is an update
+        of the one installed: a rebuild after switching branches or with uncommitted
+        changes too, where the last commit's time could be older than the installed
+        build's. A release build would pin project.build.outputTimestamp.
+      -->
       <plugin>
         <groupId>org.eclipse.tycho</groupId>
         <artifactId>tycho-packaging-plugin</artifactId>
         <version>${tycho.version}</version>
-        <dependencies>
-          <dependency>
-            <groupId>org.eclipse.tycho</groupId>
-            <artifactId>tycho-buildtimestamp-jgit</artifactId>
-            <version>${tycho.version}</version>
-          </dependency>
-        </dependencies>
         <configuration>
-          <timestampProvider>jgit</timestampProvider>
-          <jgit.dirtyWorkingTree>warning</jgit.dirtyWorkingTree>
-          <format>yyyyMMddHHmm</format>
+          <format>yyyyMMddHHmmss</format>
         </configuration>
       </plugin>
       <plugin>
