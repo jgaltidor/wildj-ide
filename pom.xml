@@ -120,34 +120,6 @@
   </build>
 
   <profiles>
-    <!-- mvn clean verify -Psign -Dgpg.keyname=<key ID>: signs the bundles and the feature with
-         PGP (gpg must have the key; it asks for the passphrase). The update site then carries
-         each artifact's signature and the public key, which Eclipse 2023-12 and later check at
-         install, so users see no "unsigned content" warning. RELEASING.md has the steps. -->
-    <profile>
-      <id>sign</id>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.eclipse.tycho</groupId>
-            <artifactId>tycho-gpg-plugin</artifactId>
-            <version>${tycho.version}</version>
-            <executions>
-              <execution>
-                <id>pgpsigner</id>
-                <goals>
-                  <goal>sign-p2-artifacts</goal>
-                </goals>
-                <configuration>
-                  <keyname>${gpg.keyname}</keyname>
-                  <skipIfJarsigned>false</skipIfJarsigned>
-                </configuration>
-              </execution>
-            </executions>
-          </plugin>
-        </plugins>
-      </build>
-    </profile>
     <!--
       mvn verify -Plibraries (with JDK7_RT set): only the core tests tagged
       libraries, which import the paper's libraries; no UI tests.
