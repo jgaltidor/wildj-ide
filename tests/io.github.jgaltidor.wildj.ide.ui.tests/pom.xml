@@ -69,7 +69,7 @@
           <application>org.eclipse.ui.ide.workbench</application>
           <trimStackTrace>false</trimStackTrace>
           <!-- DetectVMInstallationsJob.disabled: as in the core tests (Eclipse 2023-12's JDK search fails there). -->
-          <argLine>${ui.test.vmargs} -DDetectVMInstallationsJob.disabled=true</argLine>
+          <argLine>${ui.test.vmargs} -Dwildj.examples=${project.basedir}/../../examples -DDetectVMInstallationsJob.disabled=true</argLine>
           <skipTests>${ui.tests.skip}</skipTests>
         </configuration>
       </plugin>

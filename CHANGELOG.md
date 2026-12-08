@@ -5,6 +5,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Generalize the declaration under the caret (issue #21): in the Java editor, with the caret on a field's, parameter's or local's name or type, or on a method's return type, **Generalize Types with Wildcards...** generalizes that declaration alone, with the declarations its value flows to (wildj's selection by position, wildj#39); anywhere else, the member around the caret, as before. The wizard's first page names it ("Generalizes `to` in `Shelter.move`, and the declarations its value flows to, ..."), and if nothing changes, the status says why: wildj's reason it can't be generalized, or that it is already as general as it can be. The refactoring history records the caret and the declaration, and running it again refuses a file where the caret no longer selects it. `Declaration` finds it in the editor's syntax tree; `DeclarationSelectionTest` and `RefactoringUiTest` check it. Needs wildj 1.1.0.
 - A logo, `<?>` (`docs/logo/`), used by the Eclipse Marketplace listing (https://marketplace.eclipse.org/content/wildj, submitted 2026-12-08).
 
 ### Changed

@@ -11,6 +11,7 @@ import org.eclipse.swt.widgets.Label;
 import org.eclipse.ui.PlatformUI;
 import org.osgi.framework.FrameworkUtil;
 
+import io.github.jgaltidor.wildj.ide.core.Declaration;
 import io.github.jgaltidor.wildj.ide.core.GeneralizeTypesRefactoring;
 
 /**
@@ -62,6 +63,13 @@ final class OptionsPage extends UserInputWizardPage {
     }
 
     private String description() {
+        Declaration declaration = refactoring.selection() == null ? null : refactoring.selection().declaration();
+        String target = declaration == null ? "" : "Generalizes " + declaration.describe()
+                + ", and the declarations its value flows to, which must change with it. ";
+        return target + whatItDoes();
+    }
+
+    private String whatItDoes() {
         String project = "'" + refactoring.elements().get(0).getJavaProject().getElementName() + "'";
         return "Adds or generalizes wildcards (? extends, ? super) where that makes declarations more reusable"
                 + " without breaking compilation. Workspace projects that depend on " + project

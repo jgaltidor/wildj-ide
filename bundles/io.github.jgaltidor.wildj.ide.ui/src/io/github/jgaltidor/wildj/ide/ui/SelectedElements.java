@@ -49,6 +49,15 @@ final class SelectedElements {
         return elements;
     }
 
+    /**
+     * The Java editor's caret, for {@code selection} in {@code part}: the
+     * offset of a text selection in an editor, else -1. With text selected,
+     * its start.
+     */
+    static int caret(IWorkbenchPart part, ISelection selection) {
+        return selection instanceof ITextSelection text && part instanceof IEditorPart ? text.getOffset() : -1;
+    }
+
     private static IJavaElement javaElement(Object o) {
         IJavaElement e = Adapters.adapt(o, IJavaElement.class);
         if (e != null) {

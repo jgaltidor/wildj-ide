@@ -31,19 +31,20 @@ final class GeneralizeTypesWizard extends RefactoringWizard {
     }
 
     /**
-     * Opens the wizard on {@code elements} and returns when it closes. A
+     * Opens the wizard on {@code elements}, or on the declaration at the Java
+     * editor's {@code caret} (-1: none), and returns when it closes. A
      * selection the refactoring can't take (none, gone, in several projects,
      * without declarations) is reported in a dialog instead
      * ({@link GeneralizeTypesRefactoring#checkInitialConditions}). First
      * offers to save the modified Java editors the analysis reads
      * ({@link SaveModifiedFiles}); canceling opens nothing.
      */
-    static void open(Shell shell, List<IJavaElement> elements) {
+    static void open(Shell shell, List<IJavaElement> elements, int caret) {
         if (!SaveModifiedFiles.ask(shell, elements)) {
             return;
         }
         RefactoringWizardOpenOperation op = new RefactoringWizardOpenOperation(
-                new GeneralizeTypesWizard(new GeneralizeTypesRefactoring(elements)));
+                new GeneralizeTypesWizard(new GeneralizeTypesRefactoring(elements, caret)));
         try {
             op.run(shell, TITLE);
         } catch (InterruptedException e) {

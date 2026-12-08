@@ -28,20 +28,49 @@ import org.eclipse.jdt.core.JavaModelException;
  * around them. wildj also rewrites the declarations a selected one reaches,
  * which can be outside the selection.
  *
- * @param project the project the elements are in
- * @param only    the names to rewrite; empty for the whole project
- * @param empty   true if the selection has no declarations (a package with no
- *                types, for example): nothing to rewrite
+ * <p>In the Java editor, a caret on a declaration ({@link Declaration#at})
+ * selects that declaration alone, by its position, with the declarations its
+ * value flows to.
+ *
+ * @param project     the project the elements are in
+ * @param only        the names to rewrite; empty for the whole project, or
+ *                    for a declaration
+ * @param empty       true if the selection has no declarations (a package with
+ *                    no types, for example): nothing to rewrite
+ * @param declaration the one declaration to rewrite, or null
  */
-public record Selection(IJavaProject project, List<String> only, boolean empty) {
+public record Selection(IJavaProject project, List<String> only, boolean empty, Declaration declaration) {
 
     public Selection {
         only = List.copyOf(only);
     }
 
+    /** A selection by names. */
+    public Selection(IJavaProject project, List<String> only, boolean empty) {
+        this(project, only, empty, null);
+    }
+
     /** The whole project. */
     public static Selection of(IJavaProject project) {
         return new Selection(project, List.of(), false);
+    }
+
+    /**
+     * The elements selected in the Java editor, with its caret: the declaration
+     * at the caret if there is one ({@link Declaration#at}), else
+     * {@link #of(List)}. {@code caret} is ignored (-1: none) unless there is
+     * one element, in a compilation unit.
+     */
+    public static Selection of(List<? extends IJavaElement> elements, int caret) throws JavaModelException {
+        if (caret >= 0 && elements.size() == 1) {
+            ICompilationUnit unit = elements.get(0) instanceof ICompilationUnit u ? u
+                    : elements.get(0) instanceof IMember m ? m.getCompilationUnit() : null;
+            Declaration d = unit == null ? null : Declaration.at(unit, caret);
+            if (d != null) {
+                return new Selection(unit.getJavaProject(), List.of(), false, d);
+            }
+        }
+        return of(elements);
     }
 
     /**
