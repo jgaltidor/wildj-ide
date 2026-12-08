@@ -5,12 +5,15 @@
 # The wildj branch with the same name as this one is used if there is one
 # (for a change made in both repositories), else wildj's main.
 #
-# Two jobs, in parallel:
+# Five jobs, in parallel:
 # - verify: mvn verify (the bundles, the core tests, the UI tests in a
 #   virtual display, the update site).
-# - libraries: mvn verify -Plibraries (the paper's five libraries and wildj's
-#   Java 8+ libraries as Eclipse projects: the edits equal the command
-#   line's, no new build errors).
+# - libraries (...): mvn verify -Plibraries (the paper's five libraries and
+#   wildj's Java 8+ libraries as Eclipse projects: the edits equal the command
+#   line's, no new build errors), in four jobs: NewerLibrariesTest split by
+#   -Dwildj.libraryShard (NewerLibrariesTest.cases: Guava 33 from signatures,
+#   with --bodies, the others), and every other library test (rest), so a
+#   new one runs without a change here.
 # Each fails if a test was skipped (wildj's scripts/check-no-skipped-tests.sh):
 # tests skip when JDK7_RT, JDK8_HOME or the libraries are missing.
 #
@@ -47,8 +50,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [verify, libraries]
-    name: ${{ matrix.job }}
+        include:
+          - job: verify
+            name: verify
+          - job: libraries
+            shard: Guava
+            test: NewerLibrariesTest
+            name: libraries (Guava)
+          - job: libraries
+            shard: Guava-bodies
+            test: NewerLibrariesTest
+            name: libraries (Guava-bodies)
+          - job: libraries
+            shard: others
+            test: NewerLibrariesTest
+            name: libraries (newer)
+          - job: libraries
+            shard: rest
+            name: libraries (rest)
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -136,7 +156,10 @@ jobs:
         working-directory: wildj-ide
         env:
           JDK8_HOME: ${{ steps.jdk8.outputs.path }}
-        run: mvn -B verify -Plibraries
+        # rest runs every library test but NewerLibrariesTest, which the other three split.
+        run: >-
+          mvn -B verify -Plibraries
+          ${{ matrix.shard == 'rest' && '-Dtests.excludes=**/NewerLibrariesTest.*' || format('-Dtest={0} -Dwildj.libraryShard={1}', matrix.test, matrix.shard) }}
 
       - name: No test was skipped
         run: |
@@ -149,5 +172,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-reports-${{ matrix.job }}
+          name: test-reports-${{ matrix.job }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
           path: wildj-ide/tests/*/target/surefire-reports
