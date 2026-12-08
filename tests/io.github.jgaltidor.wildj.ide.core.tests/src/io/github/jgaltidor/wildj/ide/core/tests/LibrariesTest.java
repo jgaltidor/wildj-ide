@@ -178,7 +178,7 @@ class LibrariesTest {
     }
 
     /** Each edit as {@code File.java:line: old -> new}, its line in the file as it is on disk. */
-    private static List<String> describeWithLines(List<Edit> edits) throws Exception {
+    static List<String> describeWithLines(List<Edit> edits) throws Exception {
         List<String> lines = new ArrayList<>();
         for (Edit e : edits) {
             String text = Files.readString(e.file());
