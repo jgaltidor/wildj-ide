@@ -61,6 +61,29 @@ class GeneralizeTypesRefactoringTest {
     }
 
     @Test
+    void afterAnUndoTheRefactoringFindsTheEditsAgain() throws Exception {
+        IJavaProject project = TestProjects.create("refactoring-undo-again", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        String after = USE_BEFORE.replace("Source<String> s", "Source<? extends String> s");
+
+        perform(project);
+        assertEquals(after, text(use));
+        RefactoringCore.getUndoManager().performUndo(null, null);
+        assertEquals(USE_BEFORE, text(use));
+
+        perform(project);
+        assertEquals(after, text(use));
+    }
+
+    private static void perform(IJavaProject project) throws CoreException {
+        PerformRefactoringOperation op = new PerformRefactoringOperation(
+                new GeneralizeTypesRefactoring(List.of(project)), CheckConditionsOperation.ALL_CONDITIONS);
+        op.run(null);
+        assertTrue(op.getConditionStatus().isOK(), op.getConditionStatus()::toString);
+        assertTrue(op.getValidationStatus().isOK(), op.getValidationStatus()::toString);
+    }
+
+    @Test
     void analyzingBodiesIsAnOption() throws Exception {
         IJavaProject project = TestProjects.create("refactoring-bodies", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
         GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(List.of(project));
@@ -213,8 +236,12 @@ class GeneralizeTypesRefactoringTest {
                 status::toString);
     }
 
+    /**
+     * Nothing to generalize is a fine result, not an error: information, and
+     * a disabled change that LTK doesn't perform, so nothing is undoable.
+     */
     @Test
-    void nothingToGeneralizeIsAFatalError() throws Exception {
+    void nothingToGeneralizeIsInformation() throws Exception {
         IJavaProject project = TestProjects.create("refactoring-nothing", "11", Map.of("p/Plain.java", """
                 package p;
 
@@ -228,8 +255,17 @@ class GeneralizeTypesRefactoringTest {
 
         RefactoringStatus status = refactoring.checkAllConditions(new NullProgressMonitor());
 
+        assertEquals(RefactoringStatus.INFO, status.getSeverity(), status::toString);
         assertEquals("No declaration in the selection can be generalized safely.",
-                status.getEntryMatchingSeverity(RefactoringStatus.FATAL).getMessage());
+                status.getEntryMatchingSeverity(RefactoringStatus.INFO).getMessage());
+        assertFalse(refactoring.createChange(null).isEnabled());
+
+        RefactoringCore.getUndoManager().flush();
+        PerformRefactoringOperation op = new PerformRefactoringOperation(
+                new GeneralizeTypesRefactoring(List.of(project)), CheckConditionsOperation.ALL_CONDITIONS);
+        op.run(null);
+        assertFalse(op.getConditionStatus().hasError(), op.getConditionStatus()::toString);
+        assertFalse(RefactoringCore.getUndoManager().anythingToUndo());
     }
 
     /** A file edited after the refactoring's change was created: LTK's validation refuses the change. */

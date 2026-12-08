@@ -91,6 +91,9 @@ public final class Changes {
             }
             change.add(fileChange);
         }
+        // Nothing to change: LTK performs no disabled change, so OK adds nothing
+        // to the undo stack or the refactoring history.
+        change.setEnabled(!byFile.isEmpty());
         return change;
     }
 
@@ -120,8 +123,9 @@ public final class Changes {
      * What the user should know before applying the edits: a warning per
      * compile error (errors can hide uses from the analysis, as wildj's
      * command line warns; LTK's wizard shows warnings before applying, and
-     * the user can continue), and a fatal error when nothing is to change (there
-     * is nothing to preview or apply).
+     * the user can continue), and information when nothing is to change: not
+     * an error, since code that is already as general as it can be is a fine
+     * result (the preview says the refactoring changes no source code).
      */
     public static RefactoringStatus status(WorkspaceAnalysis.Result result) {
         RefactoringStatus status = new RefactoringStatus();
@@ -145,7 +149,7 @@ public final class Changes {
                     + ": " + result.ecjErrors().get(0).message());
         }
         if (result.edits().isEmpty()) {
-            status.addFatalError("No declaration in the selection can be generalized safely.");
+            status.addInfo("No declaration in the selection can be generalized safely.");
         }
         return status;
     }

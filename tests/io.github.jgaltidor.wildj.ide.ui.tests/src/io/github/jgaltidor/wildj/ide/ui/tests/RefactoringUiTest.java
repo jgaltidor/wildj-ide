@@ -161,28 +161,38 @@ class RefactoringUiTest {
     }
 
     /**
-     * Run again after its edits are applied, the refactoring finds nothing:
-     * Preview opens LTK's status dialog, which says so; Back returns to the
-     * options page (its Cancel would close the wizard too).
+     * Run again after its edits are applied, the refactoring finds nothing,
+     * which isn't an error: Preview opens LTK's status dialog with the
+     * information and Continue, then the preview says no source code changes,
+     * and OK closes the wizard. OK on the first page closes it without a
+     * dialog. Neither adds anything to undo.
      */
     @Test
     void aSecondRunSaysThereIsNothingToGeneralize() throws Exception {
+        IFile use = project.getProject().getFile("src/p/Use.java");
         List<String> texts = new ArrayList<>();
-        List<String> afterBack = new ArrayList<>();
+        List<String> preview = new ArrayList<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         whenWizardOpens(failure, wizard -> press(wizard, "OK"));
         runFromPackageExplorer();
+        String after = text(use);
+        RefactoringCore.getUndoManager().flush();
+
         whenWizardOpens(failure, wizard -> {
             whenDialogOpens(failure, wizard, status -> {
                 texts.addAll(texts(status));
-                press(status, "< Back");
+                press(status, "Continue");
             });
             press(wizard, "Preview >");
-            if (wizard.isDisposed()) {
-                throw new AssertionError("the wizard closed after Back");
-            }
-            afterBack.addAll(texts(wizard));
-            press(wizard, "Cancel");
+            preview.addAll(texts(wizard));
+            press(wizard, "OK");
+        });
+        runFromPackageExplorer();
+        whenWizardOpens(failure, wizard -> {
+            whenDialogOpens(failure, wizard, status -> {
+                throw new AssertionError("a dialog after OK: " + texts(status));
+            });
+            press(wizard, "OK");
         });
         runFromPackageExplorer();
 
@@ -190,10 +200,80 @@ class RefactoringUiTest {
             fail(failure.get());
         }
         assertTrue(texts.contains("No declaration in the selection can be generalized safely."), texts::toString);
-        assertTrue(texts.contains("button < Back"), texts::toString);
-        assertTrue(texts.contains("button Cancel"), texts::toString);
-        assertTrue(texts.stream().noneMatch(t -> t.startsWith("button OK")), texts::toString);
-        assertTrue(afterBack.contains("button Analyze method bodies"), afterBack::toString);
+        assertTrue(texts.contains("button Continue"), texts::toString);
+        assertTrue(preview.contains("The refactoring does not change any source code."), preview::toString);
+        assertEquals(after, text(use));
+        assertTrue(!RefactoringCore.getUndoManager().anythingToUndo(), "nothing to undo");
+    }
+
+    /**
+     * Applied, then undone, the refactoring finds the same edits when run
+     * again: with the file opened in the Java editor after the first run and
+     * undone there (Edit > Undo with the editor active), or undone with the
+     * file closed.
+     */
+    @Test
+    void afterAnUndoInTheEditorASecondRunFindsTheEditsAgain() throws Exception {
+        secondRunAfterUndo(true);
+    }
+
+    @Test
+    void afterAnUndoASecondRunFindsTheEditsAgain() throws Exception {
+        secondRunAfterUndo(false);
+    }
+
+    private void secondRunAfterUndo(boolean inEditor) throws Exception {
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        String after = USE.replace("Source<String> s", "Source<? extends String> s")
+                .replace("Source<Integer> s", "Source<? extends Integer> s");
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        ITextEditor editor = null;
+        if (inEditor) {
+            editor = (ITextEditor) IDE.openEditor(page, use, JavaUI.ID_CU_EDITOR);
+            processEvents();
+        }
+        whenWizardOpens(failure, wizard -> press(wizard, "OK"));
+        runFromPackageExplorer();
+        page.saveAllEditors(false);
+        assertEquals(after, text(use));
+
+        if (inEditor) {
+            page.activate(editor);
+            processEvents();
+            editor.getAction(org.eclipse.ui.texteditor.ITextEditorActionConstants.UNDO).run();
+            processEvents();
+            if (editor.isDirty()) {
+                editor.doSave(null);
+            }
+            processEvents();
+        } else {
+            RefactoringCore.getUndoManager().performUndo(null, null);
+            processEvents();
+        }
+        assertEquals(USE, text(use));
+
+        List<String> preview = new ArrayList<>();
+        List<String> status = new ArrayList<>();
+        whenWizardOpens(failure, wizard -> {
+            whenDialogOpens(failure, wizard, dialog -> {
+                status.addAll(texts(dialog));
+                press(dialog, "Cancel");
+            });
+            press(wizard, "Preview >");
+            if (!wizard.isDisposed()) {
+                preview.addAll(treeItems(wizard));
+                press(wizard, "OK");
+            }
+        });
+        runFromPackageExplorer();
+
+        if (failure.get() != null) {
+            fail(failure.get());
+        }
+        assertEquals(List.of(), status);
+        assertTrue(preview.stream().anyMatch(t -> t.contains("Use.java")), preview::toString);
+        page.saveAllEditors(false);
+        assertEquals(after, text(use));
     }
 
     /**
@@ -312,6 +392,9 @@ class RefactoringUiTest {
         Runnable poll = new Runnable() {
             @Override
             public void run() {
+                if (other != null && other.isDisposed()) {
+                    return; // the wizard closed without this dialog
+                }
                 for (Shell shell : display.getShells()) {
                     if (shell != other && shell.isVisible() && TITLE.equals(shell.getText())) {
                         try {
