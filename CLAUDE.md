@@ -26,9 +26,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Sessions can start here, in `../wildj` or in `../VarJ` (the clones sit side by side in `~/Documents/mywork/repos/`). wildj's `docs/roadmap.md` keeps the decisions that concern all three, and its "Open in wildj" lists the analysis work this plugin is waiting on (Guava 33's analysis time, type annotations). When the plugin needs an analysis change, make it in `../wildj` (its `CLAUDE.md`: a rule for Java ≤ 11 code is prototyped in VarJ first, in VarJ's own terms), then `./gradlew publishToMavenLocal` there and run `mvn verify` and `mvn verify -Plibraries` here. The library tests need `JDK7_RT` and `JDK8_HOME` (or `JAVA8_HOME`), and wildj's Java 8+ libraries fetched by its `scripts/fetch-newer-libs.sh`; without them cases are skipped, so check the skipped count.
 
-## Keep wildj and wildj-ide out of VarJ
+## VarJ and the other repos
 
-All three repositories are public. VarJ (`jgaltidor/VarJ`) stays the OOPSLA 2014 paper's artifact: don't mention `wildj`, `wildj-ide`, the JDT reimplementation, IDE plugins, or "Repo 2/3" in VarJ's files, commit messages, PR titles and descriptions, or release notes, unless the user decides otherwise. When work here needs a change in VarJ, describe it in VarJ in VarJ's own terms. Linking from here to VarJ is fine.
+All three repositories are public. Since 2026-12-08 VarJ may mention and link wildj and the plugin (the user's decision; before, nothing about them went into VarJ). VarJ stays the OOPSLA 2014 paper's artifact, so its rules are still written and tested in VarJ's own terms (ExtendJ, its tests and examples), and a mention of wildj there is a pointer, not a dependency.
 
 ## Where things go
 
