@@ -276,6 +276,104 @@ class RefactoringUiTest {
         assertEquals(after, text(use));
     }
 
+    /** Opens {@code file} in the Java editor and inserts {@code text} at its start, without saving. */
+    private ITextEditor modify(IFile file, String text) throws Exception {
+        ITextEditor editor = (ITextEditor) IDE.openEditor(page, file, JavaUI.ID_CU_EDITOR);
+        editor.getDocumentProvider().getDocument(editor.getEditorInput()).replace(0, 0, text);
+        processEvents();
+        assertTrue(editor.isDirty());
+        return editor;
+    }
+
+    /**
+     * With unsaved changes in an editor of a file the analysis reads, a
+     * dialog lists the file first; Save saves it, and the wizard then opens
+     * and rewrites the saved text (issue #12).
+     */
+    @Test
+    void unsavedChangesAreSavedFirst() throws Exception {
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        ITextEditor editor = modify(use, "// edited\n");
+        List<String> texts = new ArrayList<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        whenDialogOpens(failure, null, dialog -> {
+            texts.addAll(texts(dialog));
+            whenWizardOpens(failure, wizard -> press(wizard, "OK"));
+            press(dialog, "Save");
+        });
+        runFromPackageExplorer();
+
+        if (failure.get() != null) {
+            fail(failure.get());
+        }
+        assertTrue(texts.stream().anyMatch(t -> t.contains("These files have unsaved changes:")
+                && t.contains("Use.java (ui-test)")), texts::toString);
+        assertTrue(texts.contains("button Save") && texts.contains("button Cancel"), texts::toString);
+        page.saveAllEditors(false);
+        assertEquals("// edited\n" + USE.replace("Source<String> s", "Source<? extends String> s")
+                .replace("Source<Integer> s", "Source<? extends Integer> s"), text(use));
+        assertTrue(!editor.isDirty());
+    }
+
+    /** Cancel in that dialog opens nothing, and leaves the editor unsaved. */
+    @Test
+    void cancelingTheSaveOpensNothing() throws Exception {
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        ITextEditor editor = modify(use, "// edited\n");
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        List<String> opened = new ArrayList<>();
+        Display display = Display.getCurrent();
+        whenDialogOpens(failure, null, dialog -> {
+            // Once: a wizard opened after Cancel is recorded and closed.
+            display.timerExec(500, () -> {
+                for (Shell shell : display.getShells()) {
+                    if (shell.isVisible() && TITLE.equals(shell.getText())) {
+                        opened.add(String.join(" | ", texts(shell)));
+                        shell.close();
+                    }
+                }
+            });
+            press(dialog, "Cancel");
+        });
+        runFromPackageExplorer();
+        long end = System.currentTimeMillis() + 1000;
+        while (System.currentTimeMillis() < end) {
+            processEvents();
+            Thread.sleep(20);
+        }
+
+        if (failure.get() != null) {
+            fail(failure.get());
+        }
+        assertEquals(List.of(), opened);
+        assertTrue(editor.isDirty());
+        assertEquals(USE, text(use));
+    }
+
+    /** No dialog for unsaved changes in a project the analysis doesn't read. */
+    @Test
+    void unsavedChangesElsewhereAreNotAsked() throws Exception {
+        IJavaProject other = createProject("ui-test-other", Map.of("p/Other.java", "package p;\n\npublic class Other {}\n"));
+        try {
+            modify(other.getProject().getFile("src/p/Other.java"), "// edited\n");
+            List<String> first = new ArrayList<>();
+            AtomicReference<Throwable> failure = new AtomicReference<>();
+            whenWizardOpens(failure, wizard -> {
+                first.addAll(texts(wizard));
+                press(wizard, button(wizard, "Save") != null ? "Cancel" : "OK");
+            });
+            runFromPackageExplorer();
+
+            if (failure.get() != null) {
+                fail(failure.get());
+            }
+            assertTrue(first.stream().noneMatch(t -> t.contains("unsaved changes")), first::toString);
+        } finally {
+            page.closeAllEditors(false);
+            other.getProject().delete(true, true, null);
+        }
+    }
+
     /**
      * With a compile error in the project, Preview first shows the warning
      * (LTK shows any status that isn't OK); Continue goes on to the preview,
