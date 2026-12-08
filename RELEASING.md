@@ -1,0 +1,18 @@
+# Releasing
+
+How a version of the plugin reaches users: a PGP-signed p2 update site, served by GitHub Pages from the public repository [`jgaltidor/wildj-ide-updates`](https://github.com/jgaltidor/wildj-ide-updates) (branch `gh-pages`), at **https://jgaltidor.github.io/wildj-ide-updates/**. That URL is what users paste into **Help > Install New Software...** and what the Eclipse Marketplace listing points to. Each release has its own folder (`releases/1.0.0/`); the root holds a composite index (`compositeContent.xml`, `compositeArtifacts.xml`, `p2.index`) listing every release, so Eclipse offers the newest and keeps the older ones installable. A released folder is never replaced: a fix is a new version.
+
+## Once
+
+- **A signing key.** `gpg --quick-generate-key "John Altidor <email>" ed25519 sign 3y` (the email is public: it is in every signed release). `gpg --list-secret-keys --keyid-format long` shows its ID. Back up the key (`gpg --export-secret-keys --armor ID`) somewhere safe: a later release signed with another key makes Eclipse ask users to trust the new one.
+- **The site repository**, public, with a `gh-pages` branch and GitHub Pages serving it (Settings > Pages > Deploy from a branch > `gh-pages`, `/ (root)`).
+
+## Each release
+
+1. **Versions.** wildj's `build.gradle` (`version`), and the plugin's with `mvn org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version -DnewVersion=X.Y.Z-SNAPSHOT`, then the `Require-Bundle` ranges between the bundles and the wildj version in both `.target` files. Move each repository's `[Unreleased]` CHANGELOG entries under `[X.Y.Z] - date`.
+2. **wildj:** `./gradlew build libraryTest` (with `JDK7_RT` and `JDK8_HOME`), then `./gradlew publishToMavenLocal`.
+3. **The plugin:** `mvn clean verify` and `mvn clean verify -Peclipse-2023-12`, each also with `-Plibraries`.
+4. **The signed site:** `mvn clean verify -Psign -Dgpg.keyname=<key ID>`. gpg asks for the passphrase. `unzip -p releng/io.github.jgaltidor.wildj.ide.site/target/repository/artifacts.jar artifacts.xml | grep -c pgp.signatures` should count every bundle and the feature.
+5. **Publish:** clone the site repository's `gh-pages`, run `scripts/publish-site.sh X.Y.Z <clone>` (it refuses an unsigned site or a version already there), review, commit and push `gh-pages`. Pages updates within a minute or two.
+6. **Check the install** in a clean Eclipse 2023-12 and the latest: **Help > Install New Software... > Add...**, the URL above; the install shows no unsigned-content warning and asks once to trust the key; then run the refactoring on `examples/sample-project`.
+7. **Tag** both repositories `vX.Y.Z` on the commits that built the site.
