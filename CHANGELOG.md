@@ -4,6 +4,9 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+- The README and the user guide install the release from its update site, https://jgaltidor.github.io/wildj-ide-updates/, first, with the two trust windows it opens (the site's certificate, then the signing key); building the plugin yourself comes second. `RELEASING.md`'s install check names both windows.
+
 ## [1.0.0] - 2026-12-08
 
 The first public release, for Eclipse 2023-12 and later, with wildj 1.0.0. The PGP-signed update site is https://jgaltidor.github.io/wildj-ide-updates/ (`RELEASING.md`).

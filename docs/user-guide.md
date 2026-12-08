@@ -6,7 +6,7 @@ This guide installs the plugin into Eclipse and runs it on a small sample projec
 
 Contents:
 1. [What you need](#1-what-you-need)
-2. [Build the update site](#2-build-the-update-site)
+2. [Get the update site](#2-get-the-update-site)
 3. [Install the plugin into Eclipse](#3-install-the-plugin-into-eclipse)
 4. [Import the sample project](#4-import-the-sample-project)
 5. [Run the refactoring](#5-run-the-refactoring)
@@ -15,17 +15,21 @@ Contents:
 8. [Update or uninstall the plugin](#8-update-or-uninstall-the-plugin)
 9. [Troubleshooting](#9-troubleshooting)
 
-In the paths below, `<wildj-ide>` is your clone of this repository (for example `~/Documents/mywork/repos/wildj-ide`), and `<wildj>` is your clone of wildj, next to it.
+In the paths below, `<wildj-ide>` is your copy of this repository (a clone, or GitHub's **Code > Download ZIP**, unzipped; for example `~/Documents/mywork/repos/wildj-ide`), and `<wildj>` is your clone of wildj, next to it. Installing the released plugin needs neither: only the sample project (step 4) comes from `<wildj-ide>`.
 
 ## 1. What you need
 
-- **Eclipse 2023-12** (4.30) or later, any package with the Java tools. To import the sample as a Maven project you also need m2e, Eclipse's Maven support, which the "Eclipse IDE for Java Developers" and "for Java and DSL Developers" packages include. To check which Eclipse you have: **Eclipse > About Eclipse IDE** on macOS, **Help > About Eclipse IDE** elsewhere.
-- **JDK 21** and **Maven 3.9** or later, to build the plugin (`java -version`, `mvn -v`).
-- A clone of **wildj** next to this repository (`<wildj>`).
+- **Eclipse 2023-12** (4.30) or later, any package with the Java tools. Download a package from https://www.eclipse.org/downloads/packages/: the newest release is at the top; older ones are under **More Downloads** (2023-12 is https://www.eclipse.org/downloads/packages/release/2023-12/r). On a Mac with Apple Silicon, pick **macOS AArch64**. Releases older than 2023-12, such as Kepler (2013), can't run the plugin, and current macOS refuses to open them ("Eclipse needs to be updated"). To import the sample as a Maven project you also need m2e, Eclipse's Maven support, which the "Eclipse IDE for Java Developers" and "for Java and DSL Developers" packages include. To check which Eclipse you have: **Eclipse > About Eclipse IDE** on macOS, **Help > About Eclipse IDE** elsewhere.
+- Only to build the plugin yourself (step 2, "A local build") or to compare with wildj's command line (step 7): **JDK 21** and **Maven 3.9** or later (`java -version`, `mvn -v`), and a clone of **wildj** next to this repository (`<wildj>`).
 
-## 2. Build the update site
+## 2. Get the update site
 
-An *update site* (a *p2 repository*) is the folder Eclipse installs plugins from. The build writes one.
+An *update site* (a *p2 repository*) is the place Eclipse installs plugins from: a web address, or a folder. There are two:
+
+- **The release** (use this one unless you are changing the plugin): **`https://jgaltidor.github.io/wildj-ide-updates/`**. It is signed with a PGP key, and has every released version. Nothing to build: go on to step 3.
+- **A local build**, from your copy of this repository, to try a change to the plugin. Build it as below.
+
+### A local build
 
 ```
 cd <wildj>
@@ -49,19 +53,22 @@ It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plug
 
 1. Start Eclipse and choose **Help > Install New Software...**. The **Install** window opens, showing **Available Software**.
 2. Next to **Work with:**, click **Add...**. The **Add Repository** dialog opens, with the fields **Name** and **Location** and the buttons **Local...** and **Archive...**.
-3. Click **Local...**. A folder chooser opens. Select the **`repository`** folder from step 2, the one that contains `content.jar` and `artifacts.jar`:
-   `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository`.
-   Select the folder itself, without opening it, and click **Open** (macOS) or **Select Folder** (Windows, Linux).
-   - On macOS, to type the path instead of clicking through folders, press **Cmd+Shift+G** in the folder chooser, paste the path, and press Return.
-   - **Location** now shows the path as a `file:/.../repository/` URL.
-   - Instead of **Local...** you can click **Archive...** and select the zip file from step 2. Either works.
-4. In **Name**, type `wildj (local build)`, and click **Add**.
+3. Fill in **Location**:
+   - **For the release**, type `https://jgaltidor.github.io/wildj-ide-updates/` in **Location**, and go on to 4.
+   - **For a local build**, click **Local...**. A folder chooser opens. Select the **`repository`** folder from step 2, the one that contains `content.jar` and `artifacts.jar`:
+     `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository`.
+     Select the folder itself, without opening it, and click **Open** (macOS) or **Select Folder** (Windows, Linux). On macOS, to type the path instead of clicking through folders, press **Cmd+Shift+G** in the folder chooser, paste the path, and press Return. **Location** now shows the path as a `file:/.../repository/` URL. Instead of **Local...** you can click **Archive...** and select the zip file from step 2. Either works.
+4. In **Name**, type `wildj` (or `wildj (local build)` for a local build), and click **Add**.
 5. Back in the **Install** window, the list shows a category, **wildj**. Check its box. Expanding it shows the feature **wildj: Generalize Types with Wildcards**.
-   - If the list says "There are no categorized items", you picked the wrong folder (one above or below `repository`). Choose **Manage...**, remove the entry, and repeat from 2.
+   - For a local build, if the list says "There are no categorized items", you picked the wrong folder (one above or below `repository`). Choose **Manage...**, remove the entry, and repeat from 2.
 6. Optional, to make the install faster: uncheck **Contact all update sites during install to find required software**. The plugin needs only what Eclipse already has (JDT).
 7. Click **Next**. **Install Details** lists the feature. Click **Next**.
 8. **Review Licenses**: select **I accept the terms of the license agreement** (Apache License 2.0) and click **Finish**.
-9. Eclipse installs in the background (bottom right: "Installing Software"). Then a window opens asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Unsigned**, which enables **Trust Selected**, then click **Trust Selected**. The dialog's wording differs between Eclipse versions.
+9. Eclipse installs in the background (bottom right: "Installing Software"), and asks you to trust what it installs. The windows differ between the release and a local build:
+   - **For the release**, two windows, one after the other:
+     1. **Trust Authorities** asks whether you trust the site: the list shows `https://jgaltidor.github.io` with **5** units, and below it the site's certificate, `*.github.io`, issued by Let's Encrypt. Check the box next to `https://jgaltidor.github.io`, which enables **Trust Selected**. Leave **Remember selected authorities** checked and **Always trust all authorities** unchecked, and click **Trust Selected**.
+     2. **Trust Artifacts** asks whether you trust the key that signed the plugin. The list has one row: type **PGP**, fingerprint `ae030b12521aad40c4640d3e03b32359a9ac8427`, name **John Altidor**, valid until 2029. Below it are the four signed artifacts (`io.github.jgaltidor.wildj`, `.ide.core`, `.ide.feature`, `.ide.ui`). Check the **PGP** row, leave **Remember selected signers** checked and **Always trust all content** unchecked, and click **Trust Selected**. Eclipse asks once: later versions signed with the same key install without this window. If the window lists anything **Unsigned**, click **Cancel** and report it: every release is signed.
+   - **For a local build**, one window, asking **Do you trust unsigned content of unknown origin?**, because a local build isn't signed. Check the box labeled **Unsigned**, which enables **Trust Selected**, then click **Trust Selected**. The dialog's wording differs between Eclipse versions.
 10. Eclipse asks to restart. Click **Restart Now**.
 
 To check that the plugin is installed: **Help > About Eclipse IDE > Installation Details**. The **Installed Software** tab lists **wildj: Generalize Types with Wildcards**.
@@ -75,6 +82,8 @@ The sample is a small Maven project in `<wildj-ide>/examples/sample-project` (it
 3. Next to **Root Directory**, click **Browse...** and select the folder `<wildj-ide>/examples/sample-project` (the folder that contains `pom.xml`). Click **Open**.
 4. **Projects** shows `/pom.xml   example:wildj-sample:1.0-SNAPSHOT [jar]`, checked. Click **Finish**.
 5. Eclipse imports the project as **wildj-sample** and builds it. Wait until the progress at the bottom right is done.
+
+Eclipse works on the folder in place, without copying it, so step 5 below changes `Shelter.java` in `<wildj-ide>`. To start again, in a clone: `git checkout examples/sample-project`, or copy the `sample-project` folder elsewhere before importing it.
 
 Open the **Package Explorer** if it isn't showing: **Window > Show View > Package Explorer** (or **Window > Show View > Other... > Java > Package Explorer**). It shows **wildj-sample**, with `src/main/java` and the package `zoo`.
 
@@ -165,6 +174,8 @@ wildj writes rewritten copies and never changes the originals. `target/` is igno
 
 ## 8. Update or uninstall the plugin
 
+**With the release installed**, choose **Help > Check for Updates**: Eclipse installs a newer release from the update site, if there is one. The rest of this section is about local builds, except the uninstall steps, which are the same for both.
+
 **To rebuild quickly** after a change, run `mvn package` instead of `mvn verify`:
 
 ```
@@ -188,6 +199,8 @@ mvn package
 
 - **`mvn verify` fails with "Could not resolve ... io.github.jgaltidor:wildj:1.0.0"**: wildj isn't in Maven local. Run `./gradlew publishToMavenLocal` in `<wildj>`.
 - **The install says "Cannot complete the install because one or more required items could not be found", naming `org.eclipse.jdt.core`**: your Eclipse is older than 2023-12 or has no Java tools. The plugin needs JDT Core 3.36 or later and Java 17.
+- **macOS says "Eclipse" needs to be updated, or won't open it**: that Eclipse is too old for current macOS (and for the plugin). Download 2023-12 or later (step 1).
+- **The install window lists something unsigned, installing the release**: click **Cancel**, and report it. Every release is signed; step 3, item 9, shows the windows to expect.
 - **No Generalize Types with Wildcards in the Refactor menu**: check that the plugin is installed (end of step 3), and that you right-clicked a Java element (a Java project, package, file, type or member) in the Package Explorer. In the menu bar, **Refactor** has it when the Package Explorer, a Java editor or another Java view is active. In the Java editor, it is in the context menu itself, not in its **Refactor** submenu.
 - **"Generalize Types with Wildcards failed unexpectedly"**: a bug in the plugin. Nothing was changed. The details are in Eclipse's error log, **Window > Show View > Other... > General > Error Log**: please report the error with them.
 - **Something else failed**: errors go to the same error log.
