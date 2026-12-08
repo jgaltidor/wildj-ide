@@ -39,7 +39,7 @@ The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its 
 2. Next to **Work with:**, click **Add...**. In the **Add Repository** dialog, click **Local...** and select the update site folder from step 1, `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository` (the one that contains `content.jar`; select the folder itself, without opening it). On macOS, **Cmd+Shift+G** in the folder chooser lets you paste the path. Type `wildj (local build)` in **Name** and click **Add**.
 3. Check the category **wildj** (the feature **wildj: Generalize Types with Wildcards**), and click **Next**, then **Next** again.
 4. Select **I accept the terms of the license agreement** and click **Finish**.
-5. Eclipse installs in the background, then opens a window asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Untrusted**, then click **Trust Selected**.
+5. Eclipse installs in the background, then opens a window asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Unsigned**, which enables **Trust Selected**, then click **Trust Selected**.
 6. Click **Restart Now**.
 
 **Help > About Eclipse IDE > Installation Details** (**Eclipse > About Eclipse IDE** on macOS) now lists **wildj: Generalize Types with Wildcards**.

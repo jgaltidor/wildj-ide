@@ -61,7 +61,7 @@ It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plug
 6. Optional, to make the install faster: uncheck **Contact all update sites during install to find required software**. The plugin needs only what Eclipse already has (JDT).
 7. Click **Next**. **Install Details** lists the feature. Click **Next**.
 8. **Review Licenses**: select **I accept the terms of the license agreement** (Apache License 2.0) and click **Finish**.
-9. Eclipse installs in the background (bottom right: "Installing Software"). Then a window opens asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Untrusted**, then click **Trust Selected**. The dialog's wording differs between Eclipse versions.
+9. Eclipse installs in the background (bottom right: "Installing Software"). Then a window opens asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Unsigned**, which enables **Trust Selected**, then click **Trust Selected**. The dialog's wording differs between Eclipse versions.
 10. Eclipse asks to restart. Click **Restart Now**.
 
 To check that the plugin is installed: **Help > About Eclipse IDE > Installation Details**. The **Installed Software** tab lists **wildj: Generalize Types with Wildcards**.
