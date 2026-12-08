@@ -66,7 +66,8 @@ public final class GeneralizeTypesActionDelegate
             return;
         }
         try {
-            GeneralizeTypesWizard.open(part.getSite().getShell(), SelectedElements.of(part, selection));
+            GeneralizeTypesWizard.open(part.getSite().getShell(), SelectedElements.of(part, selection),
+                    SelectedElements.caret(part, selection));
         } catch (JavaModelException e) {
             ErrorDialog.openError(part.getSite().getShell(), GeneralizeTypesWizard.TITLE, null,
                     Status.error("Couldn't read the selection", e));

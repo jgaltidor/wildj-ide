@@ -22,12 +22,17 @@ import org.eclipse.ltk.core.refactoring.RefactoringStatus;
  *
  * <p>Its arguments: {@code element1}, {@code element2}, ... are the selected
  * elements' JDT handle identifiers ({@link IJavaElement#getHandleIdentifier}),
- * and {@code bodies} is {@code true} or {@code false}.
+ * and {@code bodies} is {@code true} or {@code false}. For one declaration
+ * selected in the Java editor, {@code caret} is the caret's offset in the
+ * element's file and {@code declaration} the declaration it selected
+ * ({@link Declaration#describe}): run again, the caret must still select it.
  */
 public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
 
     static final String ELEMENT = "element";
     static final String BODIES = "bodies";
+    static final String CARET = "caret";
+    static final String DECLARATION = "declaration";
 
     private final Map<String, String> arguments;
 
@@ -45,7 +50,8 @@ public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
             throw new IllegalArgumentException("no " + ELEMENT + "1 argument");
         }
         for (String key : this.arguments.keySet()) {
-            if (!key.equals(BODIES) && !key.matches(ELEMENT + "[1-9][0-9]*")) {
+            if (!key.equals(BODIES) && !key.equals(CARET) && !key.equals(DECLARATION)
+                    && !key.matches(ELEMENT + "[1-9][0-9]*")) {
                 throw new IllegalArgumentException("unknown argument " + key);
             }
         }
@@ -60,6 +66,16 @@ public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
         }
         arguments.put(BODIES, Boolean.toString(refactoring.bodies()));
         String project = refactoring.selection().project().getElementName();
+        Declaration declaration = refactoring.selection().declaration();
+        if (declaration != null) {
+            arguments.put(CARET, Integer.toString(refactoring.caret()));
+            arguments.put(DECLARATION, declaration.describe());
+            String what = declaration.describe() + " of '" + declaration.unit().getElementName() + "'";
+            return new GeneralizeTypesDescriptor(project, "Generalize with wildcards " + what,
+                    "Generalize with wildcards " + what + ", and the declarations its value flows to\n"
+                            + "Analyze method bodies: " + (refactoring.bodies() ? "yes" : "no"),
+                    arguments, STRUCTURAL_CHANGE | MULTI_CHANGE);
+        }
         String what = elements.size() == 1 ? "'" + label(elements.get(0)) + "'"
                 : elements.size() + " elements of '" + project + "'";
         StringBuilder comment = new StringBuilder("Generalize types with wildcards in:");
@@ -107,7 +123,20 @@ public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
             }
             elements.add(e);
         }
-        GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(elements);
+        GeneralizeTypesRefactoring refactoring;
+        if (arguments.containsKey(CARET)) {
+            int caret;
+            try {
+                caret = Integer.parseInt(arguments.get(CARET));
+            } catch (NumberFormatException e) {
+                status.addFatalError("The caret argument isn't an offset: " + arguments.get(CARET));
+                return null;
+            }
+            refactoring = new GeneralizeTypesRefactoring(elements, caret);
+            refactoring.expectDeclaration(arguments.get(DECLARATION));
+        } else {
+            refactoring = new GeneralizeTypesRefactoring(elements);
+        }
         refactoring.setBodies(Boolean.parseBoolean(arguments.get(BODIES)));
         return refactoring;
     }

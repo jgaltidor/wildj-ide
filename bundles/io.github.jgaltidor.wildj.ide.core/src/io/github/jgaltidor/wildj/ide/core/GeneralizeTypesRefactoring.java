@@ -42,6 +42,8 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
     public static final String ISSUES = "https://github.com/jgaltidor/wildj-ide/issues";
 
     private final List<IJavaElement> elements;
+    private final int caret;
+    private String expectedDeclaration;
     private boolean bodies;
     private WorkspaceAnalysis.Rewriter rewriter = WorkspaceAnalysis.WILDJ;
     private Selection selection;
@@ -50,7 +52,18 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
 
     /** The refactoring of {@code elements}: a project, or source folders, packages, files, types and members. */
     public GeneralizeTypesRefactoring(List<? extends IJavaElement> elements) {
+        this(elements, -1);
+    }
+
+    /**
+     * The refactoring of what the Java editor selects: the declaration at
+     * {@code caret} in the one element's compilation unit, if there is one
+     * ({@link Declaration#at}), else {@code elements} as in
+     * {@link #GeneralizeTypesRefactoring(List)}. -1: no caret.
+     */
+    public GeneralizeTypesRefactoring(List<? extends IJavaElement> elements, int caret) {
         this.elements = List.copyOf(elements);
+        this.caret = caret;
     }
 
     @Override
@@ -61,6 +74,20 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
     /** The selected elements. */
     public List<IJavaElement> elements() {
         return elements;
+    }
+
+    /** The Java editor's caret, or -1. */
+    public int caret() {
+        return caret;
+    }
+
+    /**
+     * For a refactoring run again from its history: the declaration the caret
+     * must still select ({@link Declaration#describe}); the selection is a fatal
+     * error otherwise, since the file has changed. Null: no check.
+     */
+    void expectDeclaration(String describe) {
+        this.expectedDeclaration = describe;
     }
 
     /** True if method bodies are analyzed too (wildj's {@code --bodies}). */
@@ -132,7 +159,7 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
             return status;
         }
         result = WorkspaceAnalysis.rewrite(selection, bodies, pm, rewriter);
-        status.merge(Changes.status(result));
+        status.merge(Changes.status(result, selection.declaration()));
         if (status.hasFatalError()) {
             return status;
         }
@@ -162,12 +189,17 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
         }
         Selection s;
         try {
-            s = Selection.of(elements);
+            s = Selection.of(elements, caret);
         } catch (IllegalArgumentException e) {
             return RefactoringStatus.createFatalErrorStatus("Can't generalize this selection: " + e.getMessage() + ".");
         }
         if (s.empty()) {
             return RefactoringStatus.createFatalErrorStatus("The selection has no declarations to generalize.");
+        }
+        if (expectedDeclaration != null
+                && (s.declaration() == null || !s.declaration().describe().equals(expectedDeclaration))) {
+            return RefactoringStatus.createFatalErrorStatus("The file has changed: " + expectedDeclaration
+                    + " is no longer where this refactoring found it.");
         }
         selection = s;
         return new RefactoringStatus();

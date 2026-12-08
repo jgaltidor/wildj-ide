@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import org.eclipse.core.filebuffers.FileBuffers;
 import org.eclipse.core.filebuffers.ITextFileBufferManager;
@@ -28,6 +29,7 @@ import org.eclipse.text.edits.TextEditGroup;
 
 import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.Problem;
+import io.github.jgaltidor.wildj.api.SelectedDeclaration;
 
 /**
  * wildj's edits as Eclipse refactoring changes (LTK), and the analysis's
@@ -128,6 +130,16 @@ public final class Changes {
      * result (the preview says the refactoring changes no source code).
      */
     public static RefactoringStatus status(WorkspaceAnalysis.Result result) {
+        return status(result, null);
+    }
+
+    /**
+     * {@link #status(WorkspaceAnalysis.Result)}, saying, for a selected
+     * {@code declaration} with nothing to change, why: what wildj gives as the
+     * reason it can't be generalized, or that it is already as general as it
+     * can be.
+     */
+    public static RefactoringStatus status(WorkspaceAnalysis.Result result, Declaration declaration) {
         RefactoringStatus status = new RefactoringStatus();
         if (!result.problems().isEmpty()) {
             status.addWarning("The analyzed sources have " + result.problems().size()
@@ -148,7 +160,18 @@ public final class Changes {
                     + result.ecjErrors().get(0).file().getFileName() + ":" + result.ecjErrors().get(0).line()
                     + ": " + result.ecjErrors().get(0).message());
         }
-        if (result.edits().isEmpty()) {
+        if (result.edits().isEmpty() && declaration != null) {
+            String what = Character.toUpperCase(declaration.describe().charAt(0)) + declaration.describe().substring(1);
+            String why = result.selected().stream().map(SelectedDeclaration::whyNotRewritable)
+                    .filter(Objects::nonNull).findFirst().orElse(null);
+            if (result.selected().isEmpty()) {
+                status.addInfo(what + " can't be generalized: wildj found no declaration there to generalize.");
+            } else if (why != null) {
+                status.addInfo(what + " can't be generalized safely: " + why + ".");
+            } else {
+                status.addInfo(what + " is already as general as it can be.");
+            }
+        } else if (result.edits().isEmpty()) {
             status.addInfo("No declaration in the selection can be generalized safely.");
         }
         return status;

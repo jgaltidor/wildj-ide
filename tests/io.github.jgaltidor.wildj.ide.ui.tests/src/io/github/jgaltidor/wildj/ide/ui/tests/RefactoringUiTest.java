@@ -9,11 +9,15 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
@@ -158,6 +162,53 @@ class RefactoringUiTest {
         RefactoringCore.getUndoManager().performUndo(null, null);
         editor.doSave(null);
         assertEquals(USE, text(use));
+    }
+
+    /**
+     * From the Java editor's context menu, with the caret on {@code move}'s
+     * parameter {@code to} in the sample project: the first page names it, and
+     * OK changes {@code Sink<Cat> to} alone, not {@code adopt}'s
+     * {@code Sink<Cat> home}, which the whole method or file would change too.
+     */
+    @Test
+    void theCaretOnAParameterGeneralizesItAlone() throws Exception {
+        Map<String, String> files = new TreeMap<>();
+        Path zoo = Path.of(System.getProperty("wildj.examples"), "sample-project/src/main/java/zoo");
+        try (Stream<Path> list = Files.list(zoo)) {
+            for (Path f : list.toList()) {
+                files.put("zoo/" + f.getFileName(), Files.readString(f));
+            }
+        }
+        IJavaProject sample = createProject("ui-sample", files);
+        try {
+            IFile shelter = sample.getProject().getFile("src/zoo/Shelter.java");
+            String before = text(shelter);
+            ITextEditor editor = (ITextEditor) IDE.openEditor(page, shelter, JavaUI.ID_CU_EDITOR);
+            editor.selectAndReveal(before.indexOf("to) {"), 0);
+            processEvents();
+            ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
+
+            MenuItem item = find(show(viewer.getTextWidget().getMenu()), LABEL);
+            List<String> firstPage = new ArrayList<>();
+            AtomicReference<Throwable> failure = new AtomicReference<>();
+            whenWizardOpens(failure, wizard -> {
+                firstPage.addAll(texts(wizard));
+                press(wizard, "OK");
+            });
+            item.notifyListeners(SWT.Selection, new Event());
+            processEvents();
+
+            if (failure.get() != null) {
+                fail(failure.get());
+            }
+            assertTrue(firstPage.stream().anyMatch(t -> t.startsWith(
+                    "Generalizes `to` in `Shelter.move`, and the declarations its value flows to")), firstPage::toString);
+            editor.doSave(null);
+            assertEquals(before.replace("Sink<Cat> to)", "Sink<? super Cat> to)"), text(shelter));
+        } finally {
+            page.closeAllEditors(false);
+            sample.getProject().delete(true, true, null);
+        }
     }
 
     /**
@@ -621,9 +672,11 @@ class RefactoringUiTest {
         Map<String, String> options = javaProject.getOptions(false);
         JavaCore.setComplianceOptions("11", options);
         javaProject.setOptions(options);
-        src.getFolder("p").create(true, true, null);
         for (Map.Entry<String, String> f : files.entrySet()) {
             IFile file = src.getFile(f.getKey());
+            if (!file.getParent().exists()) {
+                ((IFolder) file.getParent()).create(true, true, null);
+            }
             file.create(new ByteArrayInputStream(f.getValue().getBytes(StandardCharsets.UTF_8)), true, null);
             file.setCharset("UTF-8", null);
         }

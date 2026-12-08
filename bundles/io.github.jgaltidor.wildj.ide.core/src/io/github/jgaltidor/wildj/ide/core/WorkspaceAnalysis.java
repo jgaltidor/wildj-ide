@@ -32,6 +32,8 @@ import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
 import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.Problem;
 import io.github.jgaltidor.wildj.api.Progress;
+import io.github.jgaltidor.wildj.api.SelectedDeclaration;
+import io.github.jgaltidor.wildj.api.SourcePosition;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 /**
@@ -84,10 +86,14 @@ public final class WorkspaceAnalysis {
      *                  earlier round's): the reason for some exclusions
      * @param gaveUp    true if no edit is kept because an exclusion didn't
      *                  help (the analysis couldn't be made safe otherwise)
+     * @param selected  for a selection by declaration, what wildj selected at
+     *                  its position (several variables declared together), with
+     *                  why it can't be generalized if any batch says so; else
+     *                  empty
      */
     public record Result(List<Edit> edits, List<Problem> problems, Map<Path, ProjectSources> sources,
             List<IJavaProject> projects, List<String> excluded, int rounds, List<Problem> ecjErrors,
-            boolean gaveUp) {
+            boolean gaveUp, List<SelectedDeclaration> selected) {
 
         public Result {
             edits = List.copyOf(edits);
@@ -96,6 +102,7 @@ public final class WorkspaceAnalysis {
             projects = List.copyOf(projects);
             excluded = List.copyOf(excluded);
             ecjErrors = List.copyOf(ecjErrors);
+            selected = List.copyOf(selected);
         }
 
         /** The compilation unit an edit's or problem's file comes from, or null. */
@@ -154,7 +161,7 @@ public final class WorkspaceAnalysis {
         projects.add(project);
         projects.addAll(dependents);
         if (selection.empty()) {
-            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0, List.of(), false);
+            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0, List.of(), false, List.of());
         }
 
         List<ProjectSources> batches = new ArrayList<>();
@@ -171,8 +178,11 @@ public final class WorkspaceAnalysis {
             List<RewriteResult> results = new ArrayList<>();
             for (ProjectSources batch : batches) {
                 progress.subTask(batch.parserProject().getElementName());
-                AnalysisOptions options = AnalysisOptions.DEFAULT.withBodies(bodies)
-                        .withSelection(selection.only(), List.copyOf(excluded));
+                AnalysisOptions options = AnalysisOptions.DEFAULT.withBodies(bodies);
+                options = selection.declaration() == null
+                        ? options.withSelection(selection.only(), List.copyOf(excluded))
+                        : options.withPosition(new SourcePosition(ProjectSources.fileOf(selection.declaration().unit()),
+                                selection.declaration().offset()), List.copyOf(excluded));
                 try {
                     results.add(rewriter.rewrite(batch, options, new MonitorProgress(progress.split(10))));
                 } catch (AnalysisCanceledException e) {
@@ -212,7 +222,7 @@ public final class WorkspaceAnalysis {
                 // No progress: a name doesn't select the declarations as wildj
                 // names them. Give up every edit rather than risk an unsound one.
                 return new Result(List.of(), problems(results), sources(batches), projects,
-                        List.copyOf(excluded), round, List.copyOf(ecjErrors), true);
+                        List.copyOf(excluded), round, List.copyOf(ecjErrors), true, selected(results));
             }
         }
     }
@@ -247,7 +257,21 @@ public final class WorkspaceAnalysis {
         List<Edit> sorted = new ArrayList<>(edits.values());
         sorted.sort(Comparator.comparing((Edit e) -> e.file().toString()).thenComparingInt(Edit::offset));
         return new Result(sorted, problems(results), sources(batches), projects, List.copyOf(excluded), rounds,
-                List.copyOf(ecjErrors), false);
+                List.copyOf(ecjErrors), false, selected(results));
+    }
+
+    /**
+     * What the batches selected at the position, each declaration once, with
+     * the first reason a batch gives for not generalizing it.
+     */
+    private static List<SelectedDeclaration> selected(List<RewriteResult> results) {
+        Map<String, SelectedDeclaration> byId = new LinkedHashMap<>();
+        for (RewriteResult r : results) {
+            for (SelectedDeclaration s : r.selected()) {
+                byId.merge(s.id(), s, (a, b) -> a.rewritable() ? b : a);
+            }
+        }
+        return List.copyOf(byId.values());
     }
 
     private static List<Problem> problems(List<RewriteResult> results) {
