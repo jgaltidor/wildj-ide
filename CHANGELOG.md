@@ -21,6 +21,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 - The refactoring "Generalize Types with Wildcards" (Phase 3): in the main Refactor menu, the Refactor submenu of Java elements' context menus, and the Java editor's context menu (on the member at the caret); a wizard with the option to analyze method bodies, then LTK's preview with each edit's explanation; undo, and the refactoring history (`GeneralizeTypesRefactoring`, `GeneralizeTypesDescriptor`, `GeneralizeTypesContribution` in `core`). Nothing to generalize stops the refactoring with a message.
 - UI tests (`tests/io.github.jgaltidor.wildj.ide.ui.tests`), run by `mvn verify` in a workbench window.
 - `WorkspaceAnalysis.Rewriter`: the analysis run on each batch (wildj's, `WorkspaceAnalysis.WILDJ`, by default), so tests can feed the ECJ check rewrites wildj no longer makes.
+- README: a quick start (build the update site, install the plugin into Eclipse, run the refactoring) and the limits to know.
 
 ### Changed
 - wildj's nested-inference rule keeps the return of a generic method called inside a generic call, which removes the only known rewrite Eclipse's compiler rejects: on VarJ's `unittests` the plugin gives up nothing. The ECJ check stays as a safety net; `EcjCheckTest` adds the old edits through a `Rewriter`.
