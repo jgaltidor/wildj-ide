@@ -4,15 +4,16 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-08
+
+The first public release, for Eclipse 2023-12 and later, with wildj 1.0.0. The PGP-signed update site is https://jgaltidor.github.io/wildj-ide-updates/ (`RELEASING.md`).
+
 ### Added
+- The `sign` profile (`mvn clean verify -Psign -Dgpg.keyname=<key ID>`): Tycho's GPG plugin signs the bundles and the feature, and the update site carries the signatures and the public key, which Eclipse checks at install.
+- `scripts/publish-site.sh` and `RELEASING.md`: publishing a release to the update-site repository's `gh-pages` branch, with a composite index of every release.
 - `CITATION.cff`, citing the OOPSLA 2014 paper; the feature's description credits it and has a copyright; the README has a "Citing" section; the user guide says to run **Infer Generic Type Arguments** first on code with raw types.
 - Before the wizard opens, a dialog lists the Java editors with unsaved changes that the analysis would read (the selection's project and its dependents) and offers **Save** or **Cancel**, so the analysis reads the same text as the files on disk (issue #12).
 - An error net: an unexpected exception in the refactoring's checks (a bug in the plugin or in wildj) is logged to the Error Log and shown as a fatal error that asks to report it, with nothing changed, instead of a stack trace. `GeneralizeTypesRefactoring.setRewriter` lets tests replace the analysis.
-
-### Changed
-- The plugin supports Eclipse 2023-12 (4.30) and later, not only 2026-09: its bundles need Java 17 (not 21), JDT Core 3.36 and JDT UI 3.31, and wildj's bundle accepts JDT 3.36. `mvn verify -Peclipse-2023-12` builds and tests against Eclipse 2023-12 (`releng/.../eclipse-2023-12.target`). The tests register the running JDK when Eclipse has none, turn off 2023-12's failing search for JDKs, pass progress monitors to LTK, and skip the two ECJ-bug cases where that Eclipse's compiler accepts the rewrite.
-
-### Added
 - The repository: README, Apache License 2.0, `CLAUDE.md`, and the plan (`docs/roadmap.md`).
 - The Tycho build (Tycho 5.0.4): a target platform with Eclipse 2026-09 and wildj from Maven local, the `core` and `ui` bundles, a headless test bundle, a feature and a p2 update site; `mvn verify` builds and tests it.
 - `core`: a Java project's compilation units as wildj's sources (`ProjectSources`), progress and cancellation from Eclipse's progress monitor, and `ProjectAnalysis.rewrite`.
@@ -32,6 +33,8 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 - README: a quick start (build the update site, install the plugin into Eclipse, run the refactoring) and the limits to know, and how to uninstall it. README and user guide: `mvn package` to rebuild the update site without tests, and undo through **Edit > Undo Generalize Types with Wildcards**, not Cmd+Z in an editor opened after the refactoring.
 
 ### Changed
+- Version 1.0.0 (from 0.1.0); the bundles require wildj 1.0.0 and each other in `[1.0.0,2.0.0)`.
+- The plugin supports Eclipse 2023-12 (4.30) and later, not only 2026-09: its bundles need Java 17 (not 21), JDT Core 3.36 and JDT UI 3.31, and wildj's bundle accepts JDT 3.36. `mvn verify -Peclipse-2023-12` builds and tests against Eclipse 2023-12 (`releng/.../eclipse-2023-12.target`). The tests register the running JDK when Eclipse has none, turn off 2023-12's failing search for JDKs, pass progress monitors to LTK, and skip the two ECJ-bug cases where that Eclipse's compiler accepts the rewrite.
 - Bundle and feature versions end in the build's time (`yyyyMMddHHmmss`, UTC) instead of the last commit's, so every build installs as an update, also after switching branches or with uncommitted changes (which got a fixed 1980 qualifier).
 - Nothing to generalize is no longer a fatal error: the refactoring reports it as information (after **Preview >**, with **Continue** to a preview that changes no source code), and **OK** does nothing and adds nothing to undo or the refactoring history.
 - wildj's nested-inference rule keeps the return of a generic method called inside a generic call, which removes the only known rewrite Eclipse's compiler rejects: on VarJ's `unittests` the plugin gives up nothing. The ECJ check stays as a safety net; `EcjCheckTest` adds the old edits through a `Rewriter`.
@@ -40,3 +43,4 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 ### Removed
 - `ProjectAnalysis`, replaced by `WorkspaceAnalysis`.
 - The command "Count Wildcard Rewrites", replaced by the refactoring.
+

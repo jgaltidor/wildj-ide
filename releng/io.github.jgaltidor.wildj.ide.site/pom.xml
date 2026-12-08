@@ -6,7 +6,7 @@
   <parent>
     <groupId>io.github.jgaltidor</groupId>
     <artifactId>wildj-ide-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
     <relativePath>../../pom.xml</relativePath>
   </parent>
   <artifactId>io.github.jgaltidor.wildj.ide.site</artifactId>

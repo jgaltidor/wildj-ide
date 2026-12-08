@@ -7,6 +7,7 @@ First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, f
 - [`docs/user-guide.md`](docs/user-guide.md): installing the plugin in Eclipse and using it, step by step, on a sample project ([`examples/sample-project`](examples/sample-project)).
 - [`DEVELOPMENT.md`](DEVELOPMENT.md): how the plugin is built and how its code works, and the steps that created it.
 - [`docs/roadmap.md`](docs/roadmap.md): the plan, its phases and decisions.
+- [`RELEASING.md`](RELEASING.md): how a release is built, signed and published to the update site.
 
 Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. It has been checked on the paper's five libraries and on three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT): the same edits as wildj's command line, and no new build errors in Eclipse after applying them. Next: CI and distribution, then VS Code (see the roadmap).
 
