@@ -10,6 +10,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ### Changed
 - The README and the user guide install the release from its update site, https://jgaltidor.github.io/wildj-ide-updates/, first, with the two trust windows it opens (the site's certificate, then the signing key); building the plugin yourself comes second. `RELEASING.md`'s install check names both windows.
+- The wizard's options page says it adds unbounded `?` wildcards too: "(? extends, ? super, ?)" (issue #19).
 
 ## [1.0.0] - 2026-12-08
 

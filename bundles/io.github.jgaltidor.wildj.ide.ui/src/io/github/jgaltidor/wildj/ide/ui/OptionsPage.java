@@ -71,7 +71,7 @@ final class OptionsPage extends UserInputWizardPage {
 
     private String whatItDoes() {
         String project = "'" + refactoring.elements().get(0).getJavaProject().getElementName() + "'";
-        return "Adds or generalizes wildcards (? extends, ? super) where that makes declarations more reusable"
+        return "Adds or generalizes wildcards (? extends, ? super, ?) where that makes declarations more reusable"
                 + " without breaking compilation. Workspace projects that depend on " + project
                 + " are analyzed too, so that no use of a changed declaration breaks. The next page shows each"
                 + " edit and why it is safe.";
