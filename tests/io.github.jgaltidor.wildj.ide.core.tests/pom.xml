@@ -34,7 +34,10 @@
             from the wildj repository next to this one (-Dwildj.repo=... to
             use another).
           -->
-          <argLine>-Dwildj.examples=${project.basedir}/../../examples -Dwildj.repo=${wildj.repo}</argLine>
+          <!-- DetectVMInstallationsJob.disabled: Eclipse 2023-12's background search for JDKs fails in the
+               test runtime (a NullPointerException in jdt.launching) and leaves the default JRE container
+               empty; the running JDK is the default VM without it. -->
+          <argLine>-Dwildj.examples=${project.basedir}/../../examples -Dwildj.repo=${wildj.repo} -DDetectVMInstallationsJob.disabled=true</argLine>
         </configuration>
       </plugin>
     </plugins>

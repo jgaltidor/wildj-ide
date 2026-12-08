@@ -92,7 +92,7 @@ class GeneralizeTypesRefactoringTest {
 
         assertTrue(refactoring.checkAllConditions(new NullProgressMonitor()).isOK());
 
-        GeneralizeTypesDescriptor descriptor = descriptor(refactoring.createChange(null));
+        GeneralizeTypesDescriptor descriptor = descriptor(refactoring.createChange(new NullProgressMonitor()));
         assertEquals("true", descriptor.arguments().get("bodies"));
     }
 
@@ -105,7 +105,7 @@ class GeneralizeTypesRefactoringTest {
         GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(List.of(shelter, sink));
         assertTrue(refactoring.checkAllConditions(new NullProgressMonitor()).isOK());
 
-        GeneralizeTypesDescriptor descriptor = descriptor(refactoring.createChange(null));
+        GeneralizeTypesDescriptor descriptor = descriptor(refactoring.createChange(new NullProgressMonitor()));
 
         assertEquals(GeneralizeTypesRefactoring.ID, descriptor.getID());
         assertEquals("refactoring-descriptor", descriptor.getProject());
@@ -133,7 +133,7 @@ class GeneralizeTypesRefactoringTest {
                 List.of(project.findType("zoo.Shelter")));
         original.setBodies(true);
         assertTrue(original.checkAllConditions(new NullProgressMonitor()).isOK());
-        GeneralizeTypesDescriptor recorded = descriptor(original.createChange(null));
+        GeneralizeTypesDescriptor recorded = descriptor(original.createChange(new NullProgressMonitor()));
 
         RefactoringContribution contribution = RefactoringCore.getRefactoringContribution(GeneralizeTypesRefactoring.ID);
         assertNotNull(contribution, "plugin.xml registers the contribution");
@@ -200,7 +200,7 @@ class GeneralizeTypesRefactoringTest {
         IJavaProject project = TestProjects.create("refactoring-stale", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
         IType use = project.findType("p.Use");
         GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(List.of(use));
-        assertTrue(refactoring.checkInitialConditions(null).isOK());
+        assertTrue(refactoring.checkInitialConditions(new NullProgressMonitor()).isOK());
 
         use.getCompilationUnit().delete(true, null);
 
@@ -217,7 +217,7 @@ class GeneralizeTypesRefactoringTest {
                 .createPackageFragment("q", true, null);
 
         RefactoringStatus status = new GeneralizeTypesRefactoring(List.of(emptyPackage))
-                .checkInitialConditions(null);
+                .checkInitialConditions(new NullProgressMonitor());
 
         assertEquals("The selection has no declarations to generalize.",
                 status.getEntryMatchingSeverity(RefactoringStatus.FATAL).getMessage());
@@ -229,7 +229,7 @@ class GeneralizeTypesRefactoringTest {
         IJavaProject b = TestProjects.create("refactoring-b", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
 
         RefactoringStatus status = new GeneralizeTypesRefactoring(List.of(a.findType("p.Use"), b.findType("p.Use")))
-                .checkInitialConditions(null);
+                .checkInitialConditions(new NullProgressMonitor());
 
         assertTrue(status.hasFatalError());
         assertTrue(status.getEntryWithHighestSeverity().getMessage().contains("the selection is in several projects"),
@@ -258,7 +258,7 @@ class GeneralizeTypesRefactoringTest {
         assertEquals(RefactoringStatus.INFO, status.getSeverity(), status::toString);
         assertEquals("No declaration in the selection can be generalized safely.",
                 status.getEntryMatchingSeverity(RefactoringStatus.INFO).getMessage());
-        assertFalse(refactoring.createChange(null).isEnabled());
+        assertFalse(refactoring.createChange(new NullProgressMonitor()).isEnabled());
 
         RefactoringCore.getUndoManager().flush();
         PerformRefactoringOperation op = new PerformRefactoringOperation(
@@ -274,14 +274,14 @@ class GeneralizeTypesRefactoringTest {
         IJavaProject project = TestProjects.create("refactoring-changed", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
         GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(List.of(project));
         assertTrue(refactoring.checkAllConditions(new NullProgressMonitor()).isOK());
-        Change change = refactoring.createChange(null);
-        change.initializeValidationData(null);
+        Change change = refactoring.createChange(new NullProgressMonitor());
+        change.initializeValidationData(new NullProgressMonitor());
 
         IFile use = project.getProject().getFile("src/p/Use.java");
         use.setContents(new ByteArrayInputStream(("// edited\n" + USE_BEFORE).getBytes(StandardCharsets.UTF_8)),
                 true, false, null);
 
-        assertTrue(change.isValid(null).hasFatalError());
+        assertTrue(change.isValid(new NullProgressMonitor()).hasFatalError());
     }
 
     private static GeneralizeTypesDescriptor descriptor(Change change) {

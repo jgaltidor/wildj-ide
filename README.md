@@ -14,7 +14,7 @@ Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildca
 
 This builds the plugin, installs it into Eclipse and runs it on a Java project. [`docs/user-guide.md`](docs/user-guide.md) has the same steps in more detail, with a sample project and what to expect at each step.
 
-**You need:** Eclipse 2026-09 (4.41) or later, with the Java tools (for example the "Eclipse IDE for Java Developers" package); JDK 21 and Maven 3.9 or later; and a clone of [`wildj`](https://github.com/jgaltidor/wildj) next to this one.
+**You need:** Eclipse 2023-12 (4.30) or later, with the Java tools (for example the "Eclipse IDE for Java Developers" package); JDK 21 and Maven 3.9 or later; and a clone of [`wildj`](https://github.com/jgaltidor/wildj) next to this one.
 
 In the paths below, `<wildj-ide>` is your clone of this repository (for example `~/repos/wildj-ide`) and `<wildj>` is your clone of wildj, in the same parent folder (`~/repos/wildj`).
 

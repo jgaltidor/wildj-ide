@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?pde version="3.8"?>
+<!--
+  The oldest Eclipse the plugin supports: 2023-12 (4.30; JDT Core 3.36), pinned
+  to its release repository, with wildj from Maven local as in the main
+  target. `mvn verify -Peclipse-2023-12` builds and tests against it; CI does
+  both. Its bundles' versions are the lower bounds of the plugin's
+  Require-Bundle ranges.
+-->
+<target name="wildj-ide-eclipse-2023-12" sequenceNumber="1">
+  <locations>
+    <location includeAllPlatforms="false" includeConfigurePhase="true" includeMode="planner" includeSource="true" type="InstallableUnit">
+      <repository location="https://download.eclipse.org/releases/2023-12/202312061001/"/>
+      <unit id="org.eclipse.platform.feature.group" version="0.0.0"/>
+      <unit id="org.eclipse.jdt.feature.group" version="0.0.0"/>
+    </location>
+    <location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" missingManifest="error" type="Maven">
+      <dependencies>
+        <dependency>
+          <groupId>io.github.jgaltidor</groupId>
+          <artifactId>wildj</artifactId>
+          <version>0.1.0-SNAPSHOT</version>
+          <type>jar</type>
+        </dependency>
+      </dependencies>
+    </location>
+  </locations>
+  <targetJRE path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-17"/>
+</target>

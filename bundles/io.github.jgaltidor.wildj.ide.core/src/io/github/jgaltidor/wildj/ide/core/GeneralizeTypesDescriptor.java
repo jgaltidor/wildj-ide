@@ -73,14 +73,16 @@ public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
 
     /** A type's qualified name, a member's type and name, else the element's name. */
     static String label(IJavaElement e) {
-        return switch (e) {
-            case IType t -> t.getFullyQualifiedName('.');
-            case IMethod m -> label(m.getDeclaringType()) + "." + m.getElementName() + "()";
-            case IMember m when m.getDeclaringType() != null -> label(m.getDeclaringType()) + "."
-                    + m.getElementName();
-            case IPackageFragment p when p.isDefaultPackage() -> "(default package)";
-            default -> e.getElementName();
-        };
+        if (e instanceof IType t) {
+            return t.getFullyQualifiedName('.');
+        } else if (e instanceof IMethod m) {
+            return label(m.getDeclaringType()) + "." + m.getElementName() + "()";
+        } else if (e instanceof IMember m && m.getDeclaringType() != null) {
+            return label(m.getDeclaringType()) + "." + m.getElementName();
+        } else if (e instanceof IPackageFragment p && p.isDefaultPackage()) {
+            return "(default package)";
+        }
+        return e.getElementName();
     }
 
     /** The arguments, as the refactoring history stores them. */

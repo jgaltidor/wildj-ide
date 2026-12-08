@@ -72,29 +72,25 @@ public record Selection(IJavaProject project, List<String> only, boolean empty) 
 
     private static List<String> names(IJavaElement element) throws JavaModelException {
         TreeSet<String> names = new TreeSet<>();
-        switch (element) {
-            case IPackageFragmentRoot root -> {
-                requireSource(root.getKind() == IPackageFragmentRoot.K_SOURCE, element);
-                for (IJavaElement child : root.getChildren()) {
-                    names.addAll(names(child));
-                }
+        if (element instanceof IPackageFragmentRoot root) {
+            requireSource(root.getKind() == IPackageFragmentRoot.K_SOURCE, element);
+            for (IJavaElement child : root.getChildren()) {
+                names.addAll(names(child));
             }
-            case IPackageFragment pkg -> {
-                requireSource(pkg.getKind() == IPackageFragmentRoot.K_SOURCE, element);
-                for (ICompilationUnit unit : pkg.getCompilationUnits()) {
-                    names.addAll(names(unit));
-                }
+        } else if (element instanceof IPackageFragment pkg) {
+            requireSource(pkg.getKind() == IPackageFragmentRoot.K_SOURCE, element);
+            for (ICompilationUnit unit : pkg.getCompilationUnits()) {
+                names.addAll(names(unit));
             }
-            case ICompilationUnit unit -> {
-                for (IType type : unit.getTypes()) {
-                    names.add(type.getFullyQualifiedName('.'));
-                }
+        } else if (element instanceof ICompilationUnit unit) {
+            for (IType type : unit.getTypes()) {
+                names.add(type.getFullyQualifiedName('.'));
             }
-            case IMember member -> {
-                requireSource(member.getCompilationUnit() != null, element);
-                names.add(name(member));
-            }
-            default -> throw new IllegalArgumentException(element.getElementName()
+        } else if (element instanceof IMember member) {
+            requireSource(member.getCompilationUnit() != null, element);
+            names.add(name(member));
+        } else {
+            throw new IllegalArgumentException(element.getElementName()
                     + " isn't a project, source folder, package, file, type or member");
         }
         return List.copyOf(names);
@@ -122,12 +118,15 @@ public record Selection(IJavaProject project, List<String> only, boolean empty) 
         if (named != member) {
             return name(named);
         }
-        return switch (member) {
-            case IType type -> type.getFullyQualifiedName('.');
-            case IMethod method when method.isConstructor() -> method.getDeclaringType().getFullyQualifiedName('.');
-            case IMethod method -> method.getDeclaringType().getFullyQualifiedName('.') + "." + method.getElementName();
-            case IField field -> field.getDeclaringType().getFullyQualifiedName('.') + "." + field.getElementName();
-            default -> member.getDeclaringType().getFullyQualifiedName('.');
-        };
+        if (member instanceof IType type) {
+            return type.getFullyQualifiedName('.');
+        } else if (member instanceof IMethod method && method.isConstructor()) {
+            return method.getDeclaringType().getFullyQualifiedName('.');
+        } else if (member instanceof IMethod method) {
+            return method.getDeclaringType().getFullyQualifiedName('.') + "." + method.getElementName();
+        } else if (member instanceof IField field) {
+            return field.getDeclaringType().getFullyQualifiedName('.') + "." + field.getElementName();
+        }
+        return member.getDeclaringType().getFullyQualifiedName('.');
     }
 }

@@ -29,7 +29,10 @@ import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaModelMarker;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.launching.IVMInstall;
+import org.eclipse.jdt.launching.IVMInstallType;
 import org.eclipse.jdt.launching.JavaRuntime;
+import org.eclipse.jdt.launching.VMStandin;
 
 /** Java projects in the test workspace. */
 final class TestProjects {
@@ -37,6 +40,24 @@ final class TestProjects {
     private static final Pattern PACKAGE = Pattern.compile("(?m)^\\s*package\\s+([\\w.]+)\\s*;");
 
     private TestProjects() {
+    }
+
+    /**
+     * The JRE container entry for the running JDK. Eclipse 2023-12's test
+     * runtime registers no JDK (its search for JDKs fails there, and the
+     * tests turn it off: DetectVMInstallationsJob.disabled), so the running
+     * one is registered as the default if there's none.
+     */
+    static IClasspathEntry runningJre() throws CoreException {
+        if (JavaRuntime.getDefaultVMInstall() == null) {
+            IVMInstallType type = JavaRuntime.getVMInstallType("org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType");
+            VMStandin standin = new VMStandin(type, "wildj-tests-running-jdk");
+            standin.setName("running JDK");
+            standin.setInstallLocation(new java.io.File(System.getProperty("java.home")));
+            IVMInstall vm = standin.convertToRealVM();
+            JavaRuntime.setDefaultVMInstall(vm, null);
+        }
+        return JavaRuntime.getDefaultJREContainerEntry();
     }
 
     /**
@@ -48,7 +69,7 @@ final class TestProjects {
     static IJavaProject create(String name, String sourceLevel, Map<String, String> files,
             IJavaProject... required) throws CoreException {
         List<IClasspathEntry> classpath = new ArrayList<>();
-        classpath.add(JavaRuntime.getDefaultJREContainerEntry());
+        classpath.add(runningJre());
         for (IJavaProject r : required) {
             classpath.add(JavaCore.newProjectEntry(r.getPath()));
         }

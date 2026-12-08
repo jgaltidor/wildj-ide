@@ -15,7 +15,6 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
-import org.eclipse.jdt.launching.JavaRuntime;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -70,7 +69,7 @@ class NewerLibrariesTest {
         List<Path> classpath = jars(dir.resolve("lib"));
         IClasspathEntry classLibrary = java8
                 ? JavaCore.newLibraryEntry(new org.eclipse.core.runtime.Path(rtJar(jdk8).toString()), null, null)
-                : JavaRuntime.getDefaultJREContainerEntry();
+                : TestProjects.runningJre();
         Map<String, String> files = TestProjects.javaFiles(dir.resolve("src"));
         files.remove("module-info.java");
         IJavaProject project = TestProjects.create(name, sourceLevel, files, classLibrary, classpath);

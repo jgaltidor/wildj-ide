@@ -451,18 +451,20 @@ class RefactoringUiTest {
             if (!c.isVisible()) {
                 continue;
             }
-            switch (c) {
-                case Button b -> texts.add("button " + b.getText().replace("&", "") + (b.isEnabled() ? "" : " (disabled)"));
-                case org.eclipse.swt.widgets.Label l -> texts.add(l.getText());
-                case org.eclipse.swt.custom.CLabel l -> texts.add(l.getText());
-                case org.eclipse.swt.widgets.Text t -> texts.add(t.getText());
-                case org.eclipse.swt.widgets.Table t -> {
-                    for (org.eclipse.swt.widgets.TableItem item : t.getItems()) {
-                        texts.add(item.getText());
-                    }
+            if (c instanceof Button b) {
+                texts.add("button " + b.getText().replace("&", "") + (b.isEnabled() ? "" : " (disabled)"));
+            } else if (c instanceof org.eclipse.swt.widgets.Label l) {
+                texts.add(l.getText());
+            } else if (c instanceof org.eclipse.swt.custom.CLabel l) {
+                texts.add(l.getText());
+            } else if (c instanceof org.eclipse.swt.widgets.Text t) {
+                texts.add(t.getText());
+            } else if (c instanceof org.eclipse.swt.widgets.Table t) {
+                for (org.eclipse.swt.widgets.TableItem item : t.getItems()) {
+                    texts.add(item.getText());
                 }
-                case Composite child -> texts.addAll(texts(child));
-                default -> { }
+            } else if (c instanceof Composite child) {
+                texts.addAll(texts(child));
             }
         }
         return texts;
@@ -517,7 +519,7 @@ class RefactoringUiTest {
         IFolder src = project.getFolder("src");
         src.create(true, true, null);
         javaProject.setRawClasspath(new IClasspathEntry[] {JavaCore.newSourceEntry(src.getFullPath()),
-                JavaRuntime.getDefaultJREContainerEntry()}, project.getFolder("bin").getFullPath(), null);
+                runningJre()}, project.getFolder("bin").getFullPath(), null);
         Map<String, String> options = javaProject.getOptions(false);
         JavaCore.setComplianceOptions("11", options);
         javaProject.setOptions(options);
@@ -528,5 +530,22 @@ class RefactoringUiTest {
             file.setCharset("UTF-8", null);
         }
         return javaProject;
+    }
+
+    /**
+     * The JRE container entry for the running JDK, registered as the default
+     * if there's none (Eclipse 2023-12's test runtime registers no JDK; as
+     * the core tests' TestProjects.runningJre).
+     */
+    private static IClasspathEntry runningJre() throws CoreException {
+        if (JavaRuntime.getDefaultVMInstall() == null) {
+            org.eclipse.jdt.launching.VMStandin standin = new org.eclipse.jdt.launching.VMStandin(
+                    JavaRuntime.getVMInstallType("org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType"),
+                    "wildj-tests-running-jdk");
+            standin.setName("running JDK");
+            standin.setInstallLocation(new java.io.File(System.getProperty("java.home")));
+            JavaRuntime.setDefaultVMInstall(standin.convertToRealVM(), null);
+        }
+        return JavaRuntime.getDefaultJREContainerEntry();
     }
 }

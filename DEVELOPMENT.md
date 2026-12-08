@@ -23,7 +23,7 @@ Eclipse is a set of **OSGi bundles** running in **Equinox**, Eclipse's OSGi fram
 | **Feature** | A list of bundles installed and updated together (`feature.xml`). Users install features, not bundles. | `features/io.github.jgaltidor.wildj.ide.feature` |
 | **p2 repository** (or **update site**) | A folder or URL Eclipse installs features from: `content.jar` (metadata: what each unit needs and provides) and `artifacts.jar` (where the jars are), with the jars in `features/` and `plugins/`. **p2** is Eclipse's installer. | `releng/io.github.jgaltidor.wildj.ide.site` builds one |
 | **Target platform** | The set of bundles your bundles compile and run against: the Eclipse you build for. It isn't the Eclipse you develop in. Described by a `.target` file. | `releng/io.github.jgaltidor.wildj.ide.target` |
-| **Execution environment** | The minimum Java a bundle needs (`Bundle-RequiredExecutionEnvironment: JavaSE-21`). | JavaSE-21 everywhere |
+| **Execution environment** | The minimum Java a bundle needs (`Bundle-RequiredExecutionEnvironment: JavaSE-17`). | JavaSE-17 in every bundle (since 2026-12-08); the build resolves Eclipse 2026-09 with JavaSE-21, which its own bundles need |
 | **Tycho** | Maven plugins that build bundles, features and p2 repositories the way Eclipse does: it reads dependencies from the manifests (not from `<dependencies>` in the POM) and resolves them against the target platform. | the whole build |
 | **PDE** | Eclipse's Plug-in Development Environment: the editors, builders and launchers for developing bundles inside Eclipse. Tycho builds from the command line what PDE builds in the IDE, from the same files. | [section 6](#6-working-on-the-plugin-in-eclipse-pde) |
 
@@ -62,7 +62,7 @@ If your plugin uses an ordinary jar that has no OSGi manifest, you have the same
 
 - **Tycho**: the latest release, 5.0.4 (Maven Central lists them: `org.eclipse.tycho:tycho-maven-plugin`). Tycho 5 needs Java 21 and Maven 3.9.
 - **Eclipse**: 2026-09 (4.41), whose JDT Core, 3.47, is the version wildj compiles against. Eclipse releases every three months; each release's p2 repository is `https://download.eclipse.org/releases/<yyyy-mm>/`.
-- **Java**: 21, as wildj, and as Eclipse itself needs.
+- **Java**: 21, as wildj, and as Eclipse itself needs. (Changed 2026-12-08: the bundles need Java 17, and the plugin supports Eclipse 2023-12 and later; section "The oldest supported Eclipse" below.)
 
 The release URL is a *composite* repository, whose children can change. To pin the build to the exact release, find its children in `compositeContent.jar`:
 
@@ -100,7 +100,7 @@ Three files make a bundle for Tycho:
 - **`META-INF/MANIFEST.MF`**, written by hand:
   - `Bundle-SymbolicName: io.github.jgaltidor.wildj.ide.core;singleton:=true`: the ID. `singleton` allows only one version installed at a time; it's needed for any bundle with a `plugin.xml`, and harmless here.
   - `Bundle-Version: 0.1.0.qualifier`: the build replaces `qualifier` (step 3).
-  - `Bundle-RequiredExecutionEnvironment: JavaSE-21`.
+  - `Bundle-RequiredExecutionEnvironment: JavaSE-21` (JavaSE-17 since 2026-12-08).
   - `Require-Bundle`: wildj, `org.eclipse.core.runtime`, `org.eclipse.core.resources` (the workspace) and `org.eclipse.jdt.core` (the Java model and the AST), each with a version range. `Require-Bundle` gives access to everything a bundle exports. The alternative, `Import-Package`, names packages one by one and lets any bundle provide them; Eclipse's own JDT clients use `Require-Bundle`, partly because some Eclipse packages are split across bundles (wildj's manifest uses it for the same reason).
   - `Export-Package: io.github.jgaltidor.wildj.ide.core`: what other bundles (`ui`, the tests) may use. A package that isn't exported is private to the bundle.
 - **`build.properties`**: where the sources are (`source.. = src/`; `..` is the bundle's own jar) and what goes into the jar (`bin.includes`). PDE and Tycho both read it.
@@ -289,3 +289,19 @@ One more thing to know: wildj's bundle has the same version in every build (`0.1
 - Lars Vogel's tutorials, at https://www.vogella.com/tutorials/: Eclipse plug-in development, and building with Maven Tycho.
 - LTK, for the refactoring (Phases 2 and 3): the article "The Language Toolkit: An API for Automated Refactorings in Eclipse-based IDEs", https://www.eclipse.org/articles/Article-LTK/ltk.html, and the `org.eclipse.ltk.core.refactoring` package in the Platform guide's API reference.
 - OSGi bundles and manifests: the OSGi Core specification's module layer, https://docs.osgi.org/specification/.
+
+## The oldest supported Eclipse
+
+Decided 2026-12-08, to reach as many Eclipse installations as possible: the plugin supports **Eclipse 2023-12 (4.30) and later**. Eclipse has needed Java 17 since 2022-09, JDT Core 3.36 is 2023-12's, and wildj's own code is compiled for Java 17 and accepts JDT 3.36 (wildj's `-PjdtVersion=3.36.0`). So:
+
+- Every bundle's `Bundle-RequiredExecutionEnvironment` is `JavaSE-17`, and their `Require-Bundle` ranges start at 2023-12's versions where they were newer (`org.eclipse.jdt.core` 3.36.0, `org.eclipse.jdt.ui` 3.31.0); the feature imports `org.eclipse.jdt.core` 3.36.0.
+- `mvn verify -Peclipse-2023-12` builds and tests against `releng/io.github.jgaltidor.wildj.ide.target/eclipse-2023-12.target` (Eclipse 2023-12's release repository, `releases/2023-12/202312061001`) with a JavaSE-17 resolution context; it combines with `-Plibraries`. Plain `mvn verify` stays on 2026-09, whose own bundles need Java 21, so its resolution context is JavaSE-21.
+
+What running the tests on 2023-12 found:
+- Its test runtime registers no JDK: its background search for JDKs ("Look up for installed JVMs") fails with a NullPointerException there, so the default JRE container was empty and the test projects couldn't resolve `java.lang.Object`. The tests turn the search off (`-DDetectVMInstallationsJob.disabled=true`) and register the running JDK as the default when there's none (`TestProjects.runningJre`). An Eclipse a user runs has a JRE configured, so the plugin itself needs nothing.
+- wildj failed with `ArrayIndexOutOfBoundsException` on generic types JDT can't resolve; fixed in wildj (a declaration with such a type isn't a candidate), which also fixes it for projects with a missing dependency.
+- 2023-12's LTK needs a progress monitor where 2026-09's accepts null (`CompositeChange.initializeValidationData`): the tests pass `NullProgressMonitor`. The plugin's code never passes null.
+- 2023-12's ECJ doesn't have the bug two `EcjCheckTest` cases rely on (`docs/ecj-differences.md`): it accepts their added rewrite, so they're skipped there (`assumeEcjRejects`).
+- 2023-12's ECJ doesn't report three compile errors in the original Apache Collections sources (javac and newer ECJ do), so `LibrariesTest` expects the edits to remove only the listed errors that this ECJ reports. No new errors after the edits, on either platform.
+- Java 21 pattern `switch`es in `core` and the UI test became `if`/`instanceof` chains.
+
