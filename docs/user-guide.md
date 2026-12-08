@@ -174,7 +174,9 @@ mvn package
 
 `mvn package` writes the same update site (`<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository`) in a few seconds, because it stops before Maven's `integration-test` phase, where the tests run. Use it to try a change in Eclipse; run `mvn verify` before committing, since only it checks the plugin's edits and the UI.
 
-**After you rebuild** (with either command), the simplest way to get the new build is to uninstall and install again, because the wildj bundle keeps the same version (`0.1.0.SNAPSHOT`) in every build and Eclipse wouldn't replace it:
+**After you rebuild** (with either command), install again as in step 3: each build's version ends in its build time (for example `0.1.0.20261208031745`), so Eclipse installs it as an update of the one installed. The update site entry from before is still in the **Work with:** list, so you can pick it there instead of adding it again.
+
+**If wildj changed too**, uninstall the plugin first, then install again: wildj's bundle keeps the same version (`0.1.0.SNAPSHOT`) in every build, so an update would keep the old wildj:
 
 1. **Help > About Eclipse IDE > Installation Details**, tab **Installed Software**.
 2. Select **wildj: Generalize Types with Wildcards** and click **Uninstall...**, then **Finish**, then **Restart Now**.

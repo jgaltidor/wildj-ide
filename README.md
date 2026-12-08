@@ -54,7 +54,7 @@ The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its 
 
 To undo, choose **Edit > Undo Generalize Types with Wildcards** from the menu bar, with the Package Explorer active: every edit is undone together. Cmd+Z in a Java editor you opened after the refactoring only undoes typing in that editor, not the refactoring. If the projects have compile errors, a window lists them first, because they can hide uses from the analysis: click **Continue** to see the preview anyway, or **Cancel** to fix them first.
 
-To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn verify`: it writes the same update site in seconds, without running the tests (run `mvn verify` before committing). If wildj changed, run `./gradlew publishToMavenLocal` in `<wildj>` first. Then uninstall the old build (**Installation Details**, select the feature, **Uninstall...**, **Restart Now**) and install again: Eclipse doesn't replace it otherwise, because wildj's bundle keeps the same version in every build (user guide, section 8).
+To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn verify`: it writes the same update site in seconds, without running the tests (run `mvn verify` before committing). Every build has a newer version (its build time), so installing it again (step 2) updates the plugin in place. If wildj changed, run `./gradlew publishToMavenLocal` in `<wildj>` first, and uninstall the plugin before installing again (**Installation Details**, select the feature, **Uninstall...**, **Restart Now**): wildj's own bundle keeps the same version in every build, so Eclipse would keep the old one (user guide, section 8).
 
 ### Limits to know
 
