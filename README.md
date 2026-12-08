@@ -27,7 +27,7 @@ cd <wildj-ide>
 mvn verify
 ```
 
-The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its UI tests open an Eclipse window for a few seconds: leave it alone until it closes. The build ends with `BUILD SUCCESS` and writes the update site, the folder Eclipse installs from:
+The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its UI tests open an Eclipse window for a few seconds: leave it alone until it closes. The build ends with `BUILD SUCCESS` and writes the update site, the folder Eclipse installs from (the build's last step: if the build fails, this folder isn't there; look for the first error above `BUILD FAILURE`):
 
 ```
 <wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository
@@ -39,7 +39,7 @@ The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its 
 2. Next to **Work with:**, click **Add...**. In the **Add Repository** dialog, click **Local...** and select the update site folder from step 1, `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository` (the one that contains `content.jar`; select the folder itself, without opening it). On macOS, **Cmd+Shift+G** in the folder chooser lets you paste the path. Type `wildj (local build)` in **Name** and click **Add**.
 3. Check the category **wildj** (the feature **wildj: Generalize Types with Wildcards**), and click **Next**, then **Next** again.
 4. Select **I accept the terms of the license agreement** and click **Finish**.
-5. When Eclipse asks whether to trust the unsigned content (this local build isn't signed), click **Select All**, then **Trust Selected**.
+5. Eclipse installs in the background, then opens a window asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Untrusted**, then click **Trust Selected**.
 6. Click **Restart Now**.
 
 **Help > About Eclipse IDE > Installation Details** (**Eclipse > About Eclipse IDE** on macOS) now lists **wildj: Generalize Types with Wildcards**.
@@ -52,9 +52,9 @@ The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its 
 4. The preview lists each edit with its reason, for example `Source<Animal> -> Source<? extends Animal>: zoo.Source's T is covariant.` Click an edit to see it in **Original Source** and **Refactored Source**; uncheck one to leave it out.
 5. Click **OK** to apply the edits. On the sample project, `Shelter.java` gets three edits.
 
-To undo, choose **Edit > Undo Generalize Types with Wildcards**: every edit is undone together. If the projects have compile errors, a window lists them first, because they can hide uses from the analysis: click **Continue** to see the preview anyway, or **Cancel** to fix them first.
+To undo, choose **Edit > Undo Generalize Types with Wildcards** from the menu bar, with the Package Explorer active: every edit is undone together. Cmd+Z in a Java editor you opened after the refactoring only undoes typing in that editor, not the refactoring. If the projects have compile errors, a window lists them first, because they can hide uses from the analysis: click **Continue** to see the preview anyway, or **Cancel** to fix them first.
 
-To install a newer build, uninstall the old one first (**Installation Details**, select the feature, **Uninstall...**), then install again: Eclipse doesn't replace it otherwise, because wildj's bundle keeps the same version in every build (user guide, section 8).
+To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn verify`: it writes the same update site in seconds, without running the tests (run `mvn verify` before committing). If wildj changed, run `./gradlew publishToMavenLocal` in `<wildj>` first. Then uninstall the old build (**Installation Details**, select the feature, **Uninstall...**, **Restart Now**) and install again: Eclipse doesn't replace it otherwise, because wildj's bundle keeps the same version in every build (user guide, section 8).
 
 ### Limits to know
 
@@ -64,4 +64,4 @@ To install a newer build, uninstall the old one first (**Installation Details**,
 
 ## Building and testing
 
-`mvn verify` (step 1 above) builds the bundles, runs the fast tests headless, and writes the p2 update site. `mvn verify -Plibraries` runs the tests on whole libraries (with `JDK7_RT` and `JDK8_HOME` set; see [`DEVELOPMENT.md`](DEVELOPMENT.md)).
+`mvn verify` (step 1 above) builds the bundles, runs the fast tests headless, and writes the p2 update site. `mvn package` writes the same update site without running any tests (the tests run in Maven's `integration-test` phase, after `package`): a few seconds, for trying a change in Eclipse. `mvn verify -Plibraries` runs the tests on whole libraries (with `JDK7_RT` and `JDK8_HOME` set; see [`DEVELOPMENT.md`](DEVELOPMENT.md)).

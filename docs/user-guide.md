@@ -61,7 +61,7 @@ It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plug
 6. Optional, to make the install faster: uncheck **Contact all update sites during install to find required software**. The plugin needs only what Eclipse already has (JDT).
 7. Click **Next**. **Install Details** lists the feature. Click **Next**.
 8. **Review Licenses**: select **I accept the terms of the license agreement** (Apache License 2.0) and click **Finish**.
-9. Eclipse installs in the background (bottom right: "Installing Software"). Then it asks whether to trust the content, because this local build isn't signed. The dialog lists the unsigned plugins (`io.github.jgaltidor.wildj`, `...wildj.ide.core`, `...wildj.ide.ui` and the feature). Select them all (**Select All**, or check each row), then click **Trust Selected**. The dialog's wording differs between Eclipse versions.
+9. Eclipse installs in the background (bottom right: "Installing Software"). Then a window opens asking **Do you trust unsigned content of unknown origin?**, because this local build isn't signed. Check the box labeled **Untrusted**, then click **Trust Selected**. The dialog's wording differs between Eclipse versions.
 10. Eclipse asks to restart. Click **Restart Now**.
 
 To check that the plugin is installed: **Help > About Eclipse IDE > Installation Details**. The **Installed Software** tab lists **wildj: Generalize Types with Wildcards**.
@@ -109,7 +109,7 @@ Clicking **OK** on the first page, instead of **Preview >**, applies the edits w
 
 ## 6. Undo it, and other ways to run it
 
-- **Undo**: **Edit > Undo Generalize Types with Wildcards** (Cmd+Z on macOS, Ctrl+Z elsewhere, with the Package Explorer or an editor active). All the edits are undone together, in every file. **Edit > Redo** applies them again.
+- **Undo**: **Edit > Undo Generalize Types with Wildcards** in the menu bar, with the Package Explorer active (the item names the refactoring, so you can see what it undoes). All the edits are undone together, in every file. **Edit > Redo** applies them again. Don't use Cmd+Z (Ctrl+Z) in a Java editor you opened after the refactoring: there it undoes only typing in that editor, so the refactoring stays, and a second run says nothing can be generalized because the edits are already made.
 - **History**: **Refactor > History...** lists the refactoring with what it changed (the selected elements, and whether method bodies were analyzed).
 - **From the Java editor**: right-click inside a method, field or type and choose **Generalize Types with Wildcards...** in the context menu (just below **Refactor**, not inside it). It refactors the member around the cursor, or the whole file if the cursor is outside any member.
 - **On part of a project**: select packages, files, types, methods or fields in the Package Explorer (Cmd-click or Ctrl-click for several, all in one project) and choose **Refactor > Generalize Types with Wildcards...**.
@@ -163,7 +163,18 @@ wildj writes rewritten copies and never changes the originals. `target/` is igno
 
 ## 8. Update or uninstall the plugin
 
-**After you rebuild** (new commits in wildj-ide or wildj), the simplest way to get the new build is to uninstall and install again, because the wildj bundle keeps the same version (`0.1.0.SNAPSHOT`) in every build and Eclipse wouldn't replace it:
+**To rebuild quickly** after a change, run `mvn package` instead of `mvn verify`:
+
+```
+cd <wildj>
+./gradlew publishToMavenLocal    # only if wildj changed
+cd <wildj-ide>
+mvn package
+```
+
+`mvn package` writes the same update site (`<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository`) in a few seconds, because it stops before Maven's `integration-test` phase, where the tests run. Use it to try a change in Eclipse; run `mvn verify` before committing, since only it checks the plugin's edits and the UI.
+
+**After you rebuild** (with either command), the simplest way to get the new build is to uninstall and install again, because the wildj bundle keeps the same version (`0.1.0.SNAPSHOT`) in every build and Eclipse wouldn't replace it:
 
 1. **Help > About Eclipse IDE > Installation Details**, tab **Installed Software**.
 2. Select **wildj: Generalize Types with Wildcards** and click **Uninstall...**, then **Finish**, then **Restart Now**.
