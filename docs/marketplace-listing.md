@@ -2,7 +2,7 @@
 
 The text for the listing at https://marketplace.eclipse.org/ ("Add Content" after signing in with an Eclipse account). Submit it once https://jgaltidor.github.io/wildj-ide-updates/ serves the signed 1.0.0 site (`RELEASING.md`). The Marketplace team reviews new listings before they appear.
 
-**Status:** submitted 2026-12-08 as https://marketplace.eclipse.org/content/wildj (name `wildj`: the form asks for product names only, no taglines), waiting for moderation (on 2026-12-08 its page still asked to sign in). The source code and support URLs below were left out until the repositories were public; they are since 2026-12-08, so add them (**Edit** on the listing). The Solution URL is the update site's page.
+**Status:** submitted 2026-12-08 as https://marketplace.eclipse.org/content/wildj (name `wildj`: the form asks for product names only, no taglines), waiting for moderation (on 2026-12-08 its page still asked to sign in). The support URL below was left out until the repositories were public, and added 2026-12-08 (the form has a Support URL field but no source code field, so it's the repository's page; saving the edit resubmits the listing for moderation). The Solution URL is the update site's page.
 
 **Name:** wildj: Generalize Types with Wildcards
 
@@ -28,7 +28,7 @@ The text for the listing at https://marketplace.eclipse.org/ ("Add Content" afte
 
 **License:** Apache 2.0 (free, open source)
 
-**Source code / support URL:** https://github.com/jgaltidor/wildj-ide; issues: https://github.com/jgaltidor/wildj-ide/issues
+**Support URL:** https://github.com/jgaltidor/wildj-ide (the code and its issues)
 
 **Screenshots** (to take in a clean Eclipse with `examples/sample-project`): the Refactor menu with the item; the options page; the preview with an edit and its explanation. Submitted: from Eclipse 2026-12 RC1, the Package Explorer's context menu, the options page, and the preview.
 
