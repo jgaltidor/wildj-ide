@@ -115,6 +115,7 @@ Clicking **OK** on the first page, instead of **Preview >**, applies the edits w
 - **From the Java editor**: right-click inside a method, field or type and choose **Generalize Types with Wildcards...** in the context menu (just below **Refactor**, not inside it). It refactors the member around the cursor, or the whole file if the cursor is outside any member.
 - **On part of a project**: select packages, files, types, methods or fields in the Package Explorer (Cmd-click or Ctrl-click for several, all in one project) and choose **Refactor > Generalize Types with Wildcards...**.
 - **By key**: the refactoring has no key binding. To add one: **Eclipse > Settings** on macOS, **Window > Preferences** elsewhere, then **General > Keys**, search for **Generalize Types with Wildcards**, type a key in **Binding**, and click **Apply and Close**. Quick Access (Cmd+3 or Ctrl+3) also finds it by name.
+- **Code with raw types**: the refactoring generalizes parameterized types (`List<String>`), not raw ones (`List`), which give it nothing to generalize. If your code still uses raw types, first run Eclipse's own **Refactor > Infer Generic Type Arguments...**, which adds the type arguments, then **Generalize Types with Wildcards...**, which makes them wildcards where that is safe.
 
 ## 7. Compare with wildj's command line
 

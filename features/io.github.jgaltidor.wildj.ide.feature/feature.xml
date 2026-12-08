@@ -8,7 +8,13 @@
    <description>
       Refactors Java generics by inferring wildcards: adds or generalizes use-site wildcards
       (? extends, ? super) where that makes declarations more reusable without breaking compilation.
+
+      Based on the OOPSLA 2014 paper "Refactoring Java Generics by Inferring Wildcards, In Practice"
+      by John Altidor and Yannis Smaragdakis (https://doi.org/10.1145/2660193.2660203).
    </description>
+   <copyright>
+      Copyright 2026 John Altidor. Licensed under the Apache License 2.0.
+   </copyright>
    <license url="https://www.apache.org/licenses/LICENSE-2.0">
       Apache License 2.0
    </license>

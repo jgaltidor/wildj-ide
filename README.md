@@ -74,3 +74,8 @@ After the restart, **Generalize Types with Wildcards** is gone from the Refactor
 ## Building and testing
 
 `mvn verify` (step 1 above) builds the bundles, runs the fast tests headless, and writes the p2 update site. `mvn package` writes the same update site without running any tests (the tests run in Maven's `integration-test` phase, after `package`): a few seconds, for trying a change in Eclipse. `mvn verify -Plibraries` runs the tests on whole libraries (with `JDK7_RT` and `JDK8_HOME` set; see [`DEVELOPMENT.md`](DEVELOPMENT.md)).
+
+## Citing
+
+The plugin is based on the OOPSLA 2014 paper *Refactoring Java Generics by Inferring Wildcards, In Practice*, by John Altidor and Yannis Smaragdakis ([doi:10.1145/2660193.2660203](https://doi.org/10.1145/2660193.2660203)). [`CITATION.cff`](CITATION.cff) has the citation in a form GitHub and reference managers read.
+
