@@ -19,7 +19,7 @@ In the paths below, `<wildj-ide>` is your clone of this repository (for example 
 
 ## 1. What you need
 
-- **Eclipse 2026-09** (4.41) or later, any package with the Java tools. To import the sample as a Maven project you also need m2e, Eclipse's Maven support, which the "Eclipse IDE for Java Developers" and "for Java and DSL Developers" packages include. To check which Eclipse you have: **Eclipse > About Eclipse IDE** on macOS, **Help > About Eclipse IDE** elsewhere.
+- **Eclipse 2023-12** (4.30) or later, any package with the Java tools. To import the sample as a Maven project you also need m2e, Eclipse's Maven support, which the "Eclipse IDE for Java Developers" and "for Java and DSL Developers" packages include. To check which Eclipse you have: **Eclipse > About Eclipse IDE** on macOS, **Help > About Eclipse IDE** elsewhere.
 - **JDK 21** and **Maven 3.9** or later, to build the plugin (`java -version`, `mvn -v`).
 - A clone of **wildj** next to this repository (`<wildj>`).
 
@@ -185,6 +185,6 @@ mvn package
 ## 9. Troubleshooting
 
 - **`mvn verify` fails with "Could not resolve ... io.github.jgaltidor:wildj:0.1.0-SNAPSHOT"**: wildj isn't in Maven local. Run `./gradlew publishToMavenLocal` in `<wildj>`.
-- **The install says "Cannot complete the install because one or more required items could not be found", naming `org.eclipse.jdt.core`**: your Eclipse is older than 2026-09 or has no Java tools. The plugin needs JDT Core 3.47 or later.
+- **The install says "Cannot complete the install because one or more required items could not be found", naming `org.eclipse.jdt.core`**: your Eclipse is older than 2023-12 or has no Java tools. The plugin needs JDT Core 3.36 or later and Java 17.
 - **No Generalize Types with Wildcards in the Refactor menu**: check that the plugin is installed (end of step 3), and that you right-clicked a Java element (a Java project, package, file, type or member) in the Package Explorer. In the menu bar, **Refactor** has it when the Package Explorer, a Java editor or another Java view is active. In the Java editor, it is in the context menu itself, not in its **Refactor** submenu.
 - **Something failed**: errors go to Eclipse's error log, **Window > Show View > Other... > General > Error Log**.

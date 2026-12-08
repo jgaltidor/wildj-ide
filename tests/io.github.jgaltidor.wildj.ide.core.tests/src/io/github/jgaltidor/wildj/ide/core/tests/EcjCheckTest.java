@@ -2,6 +2,7 @@ package io.github.jgaltidor.wildj.ide.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -122,6 +123,7 @@ class EcjCheckTest {
                 beforeNestedInferenceRule("ecj.Twice.twice",
                         new Added("Twice.java", "Iterator<T>", 0, "Iterator<? extends T>"),
                         new Added("Twice.java", "Iterator<T>", 1, "Iterator<? extends T>")));
+        assumeEcjRejects(result);
 
         assertEquals(List.of("Use.java: Source<String> -> Source<? extends String>"),
                 SampleProjectTest.describe(result.edits()));
@@ -167,6 +169,7 @@ class EcjCheckTest {
                 beforeNestedInferenceRule("ecj.Caller.twice",
                         new Added("Ids.java", "Iterator<T>", 0, "Iterator<? extends T>"),
                         new Added("Ids.java", "Iterator<T>", 1, "Iterator<? extends T>")));
+        assumeEcjRejects(result);
 
         assertEquals(List.of(), result.edits());
         assertEquals(List.of("ecj.Caller.twice"), result.excluded());
@@ -175,7 +178,16 @@ class EcjCheckTest {
         DependentProjectsTest.assertCompilesAfter(result, project);
     }
 
-    /** The ECJ errors of a result, as {@code File.java:line: message}. */
+    /**
+     * Skips a test whose added rewrite this Eclipse's compiler accepts: the
+     * ECJ bug it relies on (docs/ecj-differences.md) is in ECJ 3.46 and 3.47
+     * (Eclipse 2026-09), not in Eclipse 2023-12's, where nothing is given up.
+     */
+    private static void assumeEcjRejects(WorkspaceAnalysis.Result result) {
+        assumeFalse(result.ecjErrors().isEmpty(), "this Eclipse's compiler accepts the rewrite: nothing to give up");
+    }
+
+        /** The ECJ errors of a result, as {@code File.java:line: message}. */
     static List<String> describe(WorkspaceAnalysis.Result result) {
         return result.ecjErrors().stream()
                 .map(p -> p.file().getFileName() + ":" + p.line() + ": " + p.message())

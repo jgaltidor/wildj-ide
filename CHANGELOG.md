@@ -4,6 +4,9 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+- The plugin supports Eclipse 2023-12 (4.30) and later, not only 2026-09: its bundles need Java 17 (not 21), JDT Core 3.36 and JDT UI 3.31, and wildj's bundle accepts JDT 3.36. `mvn verify -Peclipse-2023-12` builds and tests against Eclipse 2023-12 (`releng/.../eclipse-2023-12.target`). The tests register the running JDK when Eclipse has none, turn off 2023-12's failing search for JDKs, pass progress monitors to LTK, and skip the two ECJ-bug cases where that Eclipse's compiler accepts the rewrite.
+
 ### Added
 - The repository: README, Apache License 2.0, `CLAUDE.md`, and the plan (`docs/roadmap.md`).
 - The Tycho build (Tycho 5.0.4): a target platform with Eclipse 2026-09 and wildj from Maven local, the `core` and `ui` bundles, a headless test bundle, a feature and a p2 update site; `mvn verify` builds and tests it.

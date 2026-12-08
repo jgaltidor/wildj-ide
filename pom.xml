@@ -65,6 +65,8 @@
               <version>${project.version}</version>
             </artifact>
           </target>
+          <!-- The resolution context: Eclipse 2026-09's own bundles need Java 21. The plugin's
+               bundles require Java 17 (their manifests); the eclipse-2023-12 profile resolves with 17. -->
           <executionEnvironment>JavaSE-21</executionEnvironment>
           <environments>
             <environment>
@@ -129,6 +131,29 @@
         <tests.groups>libraries</tests.groups>
         <ui.tests.skip>true</ui.tests.skip>
       </properties>
+    </profile>
+    <!--
+      mvn verify -Peclipse-2023-12: builds and tests against the oldest
+      Eclipse the plugin supports (releng/.../eclipse-2023-12.target) instead
+      of the current one. Combines with -Plibraries.
+    -->
+    <profile>
+      <id>eclipse-2023-12</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.eclipse.tycho</groupId>
+            <artifactId>target-platform-configuration</artifactId>
+            <version>${tycho.version}</version>
+            <configuration>
+              <target combine.self="override">
+                <file>${maven.multiModuleProjectDirectory}/releng/io.github.jgaltidor.wildj.ide.target/eclipse-2023-12.target</file>
+              </target>
+              <executionEnvironment>JavaSE-17</executionEnvironment>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
   </profiles>
 </project>

@@ -13,7 +13,7 @@
       Apache License 2.0
    </license>
    <requires>
-      <import plugin="org.eclipse.jdt.core" version="3.47.0" match="compatible"/>
+      <import plugin="org.eclipse.jdt.core" version="3.36.0" match="compatible"/>
       <import plugin="org.eclipse.jdt.ui"/>
       <import plugin="org.eclipse.ltk.ui.refactoring"/>
       <import plugin="org.eclipse.ui"/>
