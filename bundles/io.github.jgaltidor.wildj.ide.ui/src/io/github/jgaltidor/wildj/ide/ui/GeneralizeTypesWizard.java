@@ -34,9 +34,14 @@ final class GeneralizeTypesWizard extends RefactoringWizard {
      * Opens the wizard on {@code elements} and returns when it closes. A
      * selection the refactoring can't take (none, gone, in several projects,
      * without declarations) is reported in a dialog instead
-     * ({@link GeneralizeTypesRefactoring#checkInitialConditions}).
+     * ({@link GeneralizeTypesRefactoring#checkInitialConditions}). First
+     * offers to save the modified Java editors the analysis reads
+     * ({@link SaveModifiedFiles}); canceling opens nothing.
      */
     static void open(Shell shell, List<IJavaElement> elements) {
+        if (!SaveModifiedFiles.ask(shell, elements)) {
+            return;
+        }
         RefactoringWizardOpenOperation op = new RefactoringWizardOpenOperation(
                 new GeneralizeTypesWizard(new GeneralizeTypesRefactoring(elements)));
         try {

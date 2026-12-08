@@ -5,6 +5,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Before the wizard opens, a dialog lists the Java editors with unsaved changes that the analysis would read (the selection's project and its dependents) and offers **Save** or **Cancel**, so the analysis reads the same text as the files on disk (issue #12).
 - An error net: an unexpected exception in the refactoring's checks (a bug in the plugin or in wildj) is logged to the Error Log and shown as a fatal error that asks to report it, with nothing changed, instead of a stack trace. `GeneralizeTypesRefactoring.setRewriter` lets tests replace the analysis.
 
 ### Changed

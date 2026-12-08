@@ -85,6 +85,7 @@ Eclipse may show a warning that no JRE strictly compatible with JavaSE-11 is ins
 1. In the **Package Explorer**, right-click the project **wildj-sample** (the top node).
 2. In the context menu, choose **Refactor > Generalize Types with Wildcards...**. It is near the bottom of the **Refactor** submenu, just above **Infer Generic Type Arguments...**.
    - The main menu has it too: select the project, then **Refactor > Generalize Types with Wildcards...** in the menu bar.
+   - If a Java file of the project (or of a project that depends on it) is open in an editor with unsaved changes, a dialog titled **Generalize Types with Wildcards** first lists those files and asks to save them, because the analysis reads an editor's text, saved or not. Click **Save** to save them and go on, or **Cancel** to stop without opening the refactoring.
 3. The **Generalize Types with Wildcards** window opens. It says what the refactoring does, and has one option:
    - **Analyze method bodies**: also infer from how method bodies use their parameters and variables, not only from signatures. Leave it unchecked for this sample; the plugin remembers your choice for next time.
    
