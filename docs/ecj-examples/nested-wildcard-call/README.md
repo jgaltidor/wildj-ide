@@ -1,14 +1,14 @@
 # ECJ rejects a nested generic call on a wildcard type
 
-`Min.java` is valid Java: javac accepts it (JDK 8, and JDK 21 at `--release 11`), but Eclipse's compiler (ECJ 3.46 and 3.47, at levels 8 to 21) rejects the nested call:
+`Min.java` is valid Java: javac accepts it (JDK 8, and JDK 21 at `--release 11`), but Eclipse 2026-09's compiler (ECJ 3.46.100 and 3.46.200, at levels 8 to 21) rejects the nested call. Older ECJ versions (3.46.0 and before) and ECJ 3.47.0 compile it:
 
 ```
 The method id(Iterator<? extends T>) in the type Min<X> is not applicable for the arguments (Iterator<capture#2-of ? extends X>)
 ```
 
-wildj made code of this shape, until its nested-inference rule (2026-12-07) kept such returns, when it generalizes a generic method's parameter and return type from `Iterator<T>` to `Iterator<? extends T>` and a caller nests two calls (VarJ's `unittests/Lists.java`, line 93, `IList.idItr(IList.idItr(...))`). See [`docs/ecj-differences.md`](../../ecj-differences.md), which also has a bug report drafted for Eclipse JDT, to file once the repositories are public.
+wildj made code of this shape, until its nested-inference rule (2026-12-07) kept such returns, when it generalizes a generic method's parameter and return type from `Iterator<T>` to `Iterator<? extends T>` and a caller nests two calls (VarJ's `unittests/Lists.java`, line 93, `IList.idItr(IList.idItr(...))`). See [`docs/ecj-differences.md`](../../ecj-differences.md), which lists the versions checked.
 
-Two variants that ECJ compiles (checked 2026-12-06), which the bug report mentions:
+Two variants that ECJ 3.46.100 compiles (checked 2026-12-06):
 
 ```java
 // one call

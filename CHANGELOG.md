@@ -10,6 +10,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 - A logo, `<?>` (`docs/logo/`), used by the Eclipse Marketplace listing (https://marketplace.eclipse.org/content/wildj, submitted 2026-12-08).
 
 ### Changed
+- `docs/ecj-differences.md`: the ECJ bug wildj's rewrites used to trip wasn't reported to Eclipse: it was a regression in Eclipse 2026-09's compiler (ECJ 3.46.100 and 3.46.200), absent from 3.46.0 and older, and fixed in ECJ 3.47.0. The drafted report is removed.
 - The README and the user guide install the release from its update site, https://jgaltidor.github.io/wildj-ide-updates/, first, with the two trust windows it opens (the site's certificate, then the signing key); building the plugin yourself comes second. `RELEASING.md`'s install check names both windows.
 - The README is written for a public repository: no "Private", the Marketplace listing, and current limits (rewrites are given up near Java 8+ features, records and patterns included).
 - The wizard's options page says it adds unbounded `?` wildcards too: "(? extends, ? super, ?)" (issue #19).
