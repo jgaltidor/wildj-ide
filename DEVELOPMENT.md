@@ -87,7 +87,7 @@ It listed `202609091000`, so the target platform uses `https://download.eclipse.
 `releng/io.github.jgaltidor.wildj.ide.target/io.github.jgaltidor.wildj.ide.target.target` (the file must have the module's name) has two *locations*:
 
 1. **An InstallableUnit location**: the Eclipse release's p2 repository and the units wanted from it, `org.eclipse.platform.feature.group` and `org.eclipse.jdt.feature.group` (a feature's p2 unit is its ID plus `.feature.group`). `includeMode="planner"` pulls in what they depend on; `version="0.0.0"` means the latest in that repository.
-2. **A Maven location**: `io.github.jgaltidor:wildj:1.0.0`, read through Maven's repositories, Maven local first. `includeDependencyDepth="none"` takes wildj alone: its POM lists JDT and JCommander as dependencies, but the plugin must use the IDE's JDT, and JCommander is only for wildj's command line. `missingManifest="error"` fails the build if the jar isn't a bundle.
+2. **A Maven location**: `io.github.jgaltidor:wildj:1.1.0`, read through Maven's repositories, Maven local first. `includeDependencyDepth="none"` takes wildj alone: its POM lists JDT and JCommander as dependencies, but the plugin must use the IDE's JDT, and JCommander is only for wildj's command line. `missingManifest="error"` fails the build if the jar isn't a bundle.
 
 Its module's `pom.xml` is only `<packaging>eclipse-target-definition</packaging>`.
 
@@ -99,7 +99,7 @@ Three files make a bundle for Tycho:
 
 - **`META-INF/MANIFEST.MF`**, written by hand:
   - `Bundle-SymbolicName: io.github.jgaltidor.wildj.ide.core;singleton:=true`: the ID. `singleton` allows only one version installed at a time; it's needed for any bundle with a `plugin.xml`, and harmless here.
-  - `Bundle-Version: 1.0.0.qualifier` (0.1.0 until the 1.0.0 release): the build replaces `qualifier` (step 3).
+  - `Bundle-Version: 1.1.0.qualifier` (0.1.0 until the 1.0.0 release): the build replaces `qualifier` (step 3).
   - `Bundle-RequiredExecutionEnvironment: JavaSE-21` (JavaSE-17 since 2026-12-08).
   - `Require-Bundle`: wildj, `org.eclipse.core.runtime`, `org.eclipse.core.resources` (the workspace) and `org.eclipse.jdt.core` (the Java model and the AST), each with a version range. `Require-Bundle` gives access to everything a bundle exports. The alternative, `Import-Package`, names packages one by one and lets any bundle provide them; Eclipse's own JDT clients use `Require-Bundle`, partly because some Eclipse packages are split across bundles (wildj's manifest uses it for the same reason).
   - `Export-Package: io.github.jgaltidor.wildj.ide.core`: what other bundles (`ui`, the tests) may use. A package that isn't exported is private to the bundle.

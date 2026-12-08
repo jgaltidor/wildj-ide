@@ -4,6 +4,10 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
+Generalizing the declaration under the caret, with wildj 1.1.0, on the same signed update site (`RELEASING.md`).
+
 ### Added
 - CI (`.github/workflows/test.yml`): on pull requests and pushes to `main` that change code, `mvn verify` (the UI tests in a virtual display) and `mvn verify -Plibraries`, in parallel, with wildj checked out next to this repository and built from source (its branch of the same name, if any, else `main`). Each job fails if a test was skipped. Markdown-only changes skip it. Possible now that wildj is public. The library tests run in four of its jobs (`NewerLibrariesTest` by `-Dwildj.libraryShard`: Guava 33 from signatures, Guava 33 with `--bodies`, the others; and every other library test), and the core tests get an 8 GB heap: on the runners' default 4 GB, Guava 33's cases ran up to 7 times slower than locally.
 - Generalize the declaration under the caret (issue #21): in the Java editor, with the caret on a field's, parameter's or local's name or type, or on a method's return type, **Generalize Types with Wildcards...** generalizes that declaration alone, with the declarations its value flows to (wildj's selection by position, wildj#39); anywhere else, the member around the caret, as before. The wizard's first page names it ("Generalizes `to` in `Shelter.move`, and the declarations its value flows to, ..."), and if nothing changes, the status says why: wildj's reason it can't be generalized, or that it is already as general as it can be. The refactoring history records the caret and the declaration, and running it again refuses a file where the caret no longer selects it. `Declaration` finds it in the editor's syntax tree; `DeclarationSelectionTest` and `RefactoringUiTest` check it. Needs wildj 1.1.0.
