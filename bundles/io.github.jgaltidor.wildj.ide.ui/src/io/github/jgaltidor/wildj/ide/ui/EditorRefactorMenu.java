@@ -77,8 +77,9 @@ public final class EditorRefactorMenu extends ContributionItem {
                 refactor.addMenuListener(menu -> addTo(menu, part));
             }
         } else {
-            new ActionContributionItem(new Item(Scope.SELECTION, part)).fill(parent, index);
+            // At index and the next, or appended (index -1): the project's item first.
             new ActionContributionItem(new Item(Scope.PROJECT, part)).fill(parent, index);
+            new ActionContributionItem(new Item(Scope.SELECTION, part)).fill(parent, index < 0 ? -1 : index + 1);
         }
     }
 

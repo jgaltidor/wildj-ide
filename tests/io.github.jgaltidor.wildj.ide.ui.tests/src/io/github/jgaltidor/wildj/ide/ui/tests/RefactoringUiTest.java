@@ -130,8 +130,8 @@ class RefactoringUiTest {
     }
 
     /**
-     * With a method selected in the Package Explorer, "Generalize Types with
-     * Wildcards..." changes the whole project (both methods), and "...in
+     * With a method selected in the Package Explorer, "Generalize Types in
+     * Project with Wildcards..." changes the whole project (both methods), and "...in
      * Selection..." that method alone.
      */
     @Test
@@ -537,6 +537,25 @@ class RefactoringUiTest {
         assertTrue(texts.stream().anyMatch(t -> t.startsWith("Broken.java:4: ")), texts::toString);
         assertTrue(preview.stream().anyMatch(t -> t.contains("Use.java")), preview::toString);
         assertTrue(text(project.getProject().getFile("src/p/Use.java")).contains("Source<? extends Integer> s"));
+    }
+
+    /**
+     * In a Java file outside the build path, JDT's context menu has no
+     * Refactor submenu: both items are in the context menu itself, the
+     * project's first.
+     */
+    @Test
+    void outsideTheBuildPathTheItemsAreInTheContextMenu() throws Exception {
+        IFile loose = project.getProject().getFile("Loose.java");
+        loose.create(new ByteArrayInputStream("public class Loose {}\n".getBytes(StandardCharsets.UTF_8)), true, null);
+        ITextEditor editor = (ITextEditor) IDE.openEditor(page, loose, JavaUI.ID_CU_EDITOR);
+        processEvents();
+        ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
+
+        List<String> labels = labels(show(viewer.getTextWidget().getMenu()));
+        assertTrue(!labels.contains("Refactor"), labels::toString);
+        assertTrue(labels.contains(LABEL), labels::toString);
+        assertEquals(labels.indexOf(LABEL) + 1, labels.indexOf(SELECTION_LABEL), labels::toString);
     }
 
     /** The Java editor's Refactor submenu, opened from its context menu as when the user clicks them. */
