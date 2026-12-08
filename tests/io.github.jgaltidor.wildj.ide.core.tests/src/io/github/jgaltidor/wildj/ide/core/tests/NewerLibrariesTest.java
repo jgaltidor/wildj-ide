@@ -17,7 +17,8 @@ import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jdt.core.JavaCore;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.AnalysisRequest;
@@ -51,15 +52,37 @@ class NewerLibrariesTest {
     /** The ECJ errors that made the plugin give them up. */
     private static final Map<String, List<String>> ECJ_ERRORS = Map.of();
 
+    /** The cases: name, library, source level, bodies, analyzed against JDK 8's rt.jar. */
+    private static final List<Arguments> CASES = List.of(
+            Arguments.of("Guava", "guava-33.8.0-jre", "1.8", false, false),
+            Arguments.of("Guava-bodies", "guava-33.8.0-jre", "1.8", true, false),
+            Arguments.of("Collections4", "commons-collections4-4.6.0", "1.8", false, true),
+            Arguments.of("Collections4-bodies", "commons-collections4-4.6.0", "1.8", true, true),
+            Arguments.of("JGraphT", "jgrapht-core-1.5.3", "11", false, false),
+            Arguments.of("JGraphT-bodies", "jgrapht-core-1.5.3", "11", true, false));
+
+    /**
+     * The cases of the shard {@code -Dwildj.libraryShard} names, for CI's
+     * parallel jobs (the core tests' {@code pom.xml} passes it): {@code Guava}
+     * or {@code Guava-bodies} runs that case alone, {@code rest} every other
+     * case (and {@code LibrariesTest}, which isn't split), and none (the
+     * default) all of them. Guava 33's two cases take most of the time.
+     * Filtered, not skipped, so CI's skip check still means something.
+     */
+    static Stream<Arguments> cases() {
+        String shard = System.getProperty("wildj.libraryShard", "");
+        List<String> alone = List.of("Guava", "Guava-bodies");
+        if (!shard.isEmpty() && !shard.equals("rest") && !alone.contains(shard)) {
+            throw new IllegalArgumentException("wildj.libraryShard must be Guava, Guava-bodies or rest, not " + shard);
+        }
+        return CASES.stream().filter(c -> {
+            String name = (String) c.get()[0];
+            return shard.isEmpty() || shard.equals(name) || shard.equals("rest") && !alone.contains(name);
+        });
+    }
+
     @ParameterizedTest(name = "{0}, bodies={3}")
-    @CsvSource({
-            "Guava, guava-33.8.0-jre, 1.8, false, false",
-            "Guava-bodies, guava-33.8.0-jre, 1.8, true, false",
-            "Collections4, commons-collections4-4.6.0, 1.8, false, true",
-            "Collections4-bodies, commons-collections4-4.6.0, 1.8, true, true",
-            "JGraphT, jgrapht-core-1.5.3, 11, false, false",
-            "JGraphT-bodies, jgrapht-core-1.5.3, 11, true, false",
-    })
+    @MethodSource("cases")
     void editsEqualTheCommandLines(String name, String library, String sourceLevel, boolean bodies,
             boolean java8) throws Exception {
         Path dir = TestProjects.wildj("newer_libs/" + library);
