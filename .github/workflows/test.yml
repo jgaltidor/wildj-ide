@@ -5,14 +5,15 @@
 # The wildj branch with the same name as this one is used if there is one
 # (for a change made in both repositories), else wildj's main.
 #
-# Four jobs, in parallel:
+# Five jobs, in parallel:
 # - verify: mvn verify (the bundles, the core tests, the UI tests in a
 #   virtual display, the update site).
-# - libraries (Guava), (Guava-bodies), (rest): mvn verify -Plibraries (the
-#   paper's five libraries and wildj's Java 8+ libraries as Eclipse projects:
-#   the edits equal the command line's, no new build errors), split by
-#   -Dwildj.libraryShard (NewerLibrariesTest.cases): Guava 33's two cases
-#   take most of the time, so each has a job, and rest runs every other case.
+# - libraries (...): mvn verify -Plibraries (the paper's five libraries and
+#   wildj's Java 8+ libraries as Eclipse projects: the edits equal the command
+#   line's, no new build errors), in four jobs: NewerLibrariesTest split by
+#   -Dwildj.libraryShard (NewerLibrariesTest.cases: Guava 33 from signatures,
+#   with --bodies, the others), and every other library test (rest), so a
+#   new one runs without a change here.
 # Each fails if a test was skipped (wildj's scripts/check-no-skipped-tests.sh):
 # tests skip when JDK7_RT, JDK8_HOME or the libraries are missing.
 #
@@ -54,10 +55,16 @@ jobs:
             name: verify
           - job: libraries
             shard: Guava
+            test: NewerLibrariesTest
             name: libraries (Guava)
           - job: libraries
             shard: Guava-bodies
+            test: NewerLibrariesTest
             name: libraries (Guava-bodies)
+          - job: libraries
+            shard: others
+            test: NewerLibrariesTest
+            name: libraries (newer)
           - job: libraries
             shard: rest
             name: libraries (rest)
@@ -149,10 +156,10 @@ jobs:
         working-directory: wildj-ide
         env:
           JDK8_HOME: ${{ steps.jdk8.outputs.path }}
-        # The Guava shards run NewerLibrariesTest alone; rest runs it with LibrariesTest.
+        # rest runs every library test but NewerLibrariesTest, which the other three split.
         run: >-
-          mvn -B verify -Plibraries -Dwildj.libraryShard=${{ matrix.shard }}
-          ${{ matrix.shard != 'rest' && '-Dtest=NewerLibrariesTest' || '' }}
+          mvn -B verify -Plibraries
+          ${{ matrix.shard == 'rest' && '-Dtests.excludes=**/NewerLibrariesTest.*' || format('-Dtest={0} -Dwildj.libraryShard={1}', matrix.test, matrix.shard) }}
 
       - name: No test was skipped
         run: |

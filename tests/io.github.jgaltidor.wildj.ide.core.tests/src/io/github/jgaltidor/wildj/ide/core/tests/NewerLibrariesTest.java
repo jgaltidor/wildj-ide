@@ -64,20 +64,20 @@ class NewerLibrariesTest {
     /**
      * The cases of the shard {@code -Dwildj.libraryShard} names, for CI's
      * parallel jobs (the core tests' {@code pom.xml} passes it): {@code Guava}
-     * or {@code Guava-bodies} runs that case alone, {@code rest} every other
-     * case (and {@code LibrariesTest}, which isn't split), and none (the
-     * default) all of them. Guava 33's two cases take most of the time.
+     * or {@code Guava-bodies} runs that case alone, {@code others} every other
+     * case, and none (the default) all of them. Guava 33's two cases take
+     * the longest. CI runs the other library tests in a fourth job.
      * Filtered, not skipped, so CI's skip check still means something.
      */
     static Stream<Arguments> cases() {
         String shard = System.getProperty("wildj.libraryShard", "");
         List<String> alone = List.of("Guava", "Guava-bodies");
-        if (!shard.isEmpty() && !shard.equals("rest") && !alone.contains(shard)) {
-            throw new IllegalArgumentException("wildj.libraryShard must be Guava, Guava-bodies or rest, not " + shard);
+        if (!shard.isEmpty() && !shard.equals("others") && !alone.contains(shard)) {
+            throw new IllegalArgumentException("wildj.libraryShard must be Guava, Guava-bodies or others, not " + shard);
         }
         return CASES.stream().filter(c -> {
             String name = (String) c.get()[0];
-            return shard.isEmpty() || shard.equals(name) || shard.equals("rest") && !alone.contains(name);
+            return shard.isEmpty() || shard.equals(name) || shard.equals("others") && !alone.contains(name);
         });
     }
 

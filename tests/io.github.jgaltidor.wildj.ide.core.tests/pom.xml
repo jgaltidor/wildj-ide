@@ -14,8 +14,11 @@
 
   <properties>
     <wildj.repo>${project.basedir}/../../../wildj</wildj.repo>
-    <!-- Empty: every case. CI's library jobs set -Dwildj.libraryShard=Guava, Guava-bodies or rest. -->
+    <!-- Empty: every case. CI's library jobs set -Dwildj.libraryShard=Guava, Guava-bodies or others. -->
     <wildj.libraryShard></wildj.libraryShard>
+    <!-- Tycho's default exclude (nested classes). CI's rest library job adds **/NewerLibrariesTest.*, which
+         the other three run: Tycho's -Dtest doesn't take !-exclusions. -->
+    <tests.excludes>**/*$*</tests.excludes>
   </properties>
 
   <build>
@@ -31,6 +34,9 @@
           <trimStackTrace>false</trimStackTrace>
           <excludedGroups>${tests.excludedGroups}</excludedGroups>
           <groups>${tests.groups}</groups>
+          <excludes>
+            <exclude>${tests.excludes}</exclude>
+          </excludes>
           <!--
             The tests read examples/ here, and wildj's and VarJ's test inputs
             from the wildj repository next to this one (-Dwildj.repo=... to
@@ -39,10 +45,10 @@
           <!-- DetectVMInstallationsJob.disabled: Eclipse 2023-12's background search for JDKs fails in the
                test runtime (a NullPointerException in jdt.launching) and leaves the default JRE container
                empty; the running JDK is the default VM without it. -->
-          <!-- -Xmx6g: Guava 33's cases (NewerLibrariesTest) hold a 610-file workspace and run wildj twice; with
-               the JVM's default heap, a quarter of the RAM (4 GB on CI's runners), they ran up to 7 times
+          <!-- -Xmx8g: Guava 33's cases (NewerLibrariesTest) hold a 610-file workspace and run wildj twice; with
+               the JVM's default heap, a quarter of the RAM (4 GB on CI's 16 GB runners), they ran up to 7 times
                slower than locally. wildj.libraryShard: NewerLibrariesTest.cases, for CI's parallel jobs. -->
-          <argLine>-Xmx6g -Dwildj.examples=${project.basedir}/../../examples -Dwildj.repo=${wildj.repo} -Dwildj.libraryShard=${wildj.libraryShard} -DDetectVMInstallationsJob.disabled=true</argLine>
+          <argLine>-Xmx8g -Dwildj.examples=${project.basedir}/../../examples -Dwildj.repo=${wildj.repo} -Dwildj.libraryShard=${wildj.libraryShard} -DDetectVMInstallationsJob.disabled=true</argLine>
         </configuration>
       </plugin>
     </plugins>
