@@ -3,6 +3,9 @@ package io.github.jgaltidor.wildj.ide.core.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,8 @@ import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 import org.junit.jupiter.api.Test;
 
 import io.github.jgaltidor.wildj.api.AnalysisOptions;
+import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
+import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.ide.core.Changes;
 import io.github.jgaltidor.wildj.ide.core.Selection;
 import io.github.jgaltidor.wildj.ide.core.WorkspaceAnalysis;
@@ -19,6 +24,13 @@ import io.github.jgaltidor.wildj.ide.core.WorkspaceAnalysis;
 /**
  * Rewrites that Eclipse's compiler (ECJ) would reject are given up, though
  * javac accepts them (docs/ecj-differences.md), and the others are kept.
+ *
+ * <p>wildj no longer makes the one rewrite known to trip ECJ, a nested generic
+ * call on a wildcard type ({@code id(id(...))}): since its nested-inference
+ * rule (VarJ's unsafe rewrite 14), the return of a generic method called as
+ * an argument of a generic call keeps its type. So these tests run the check
+ * with a {@link WorkspaceAnalysis.Rewriter} that adds the edits wildj made
+ * before that rule, until the member around the nested call is excluded.
  */
 class EcjCheckTest {
 
@@ -42,28 +54,81 @@ class EcjCheckTest {
             }
             """;
 
+    /** An edit to add: the {@code occurrence}th {@code oldType} in {@code file} (from 0) becomes {@code replacement}. */
+    private record Added(String file, String oldType, int occurrence, String replacement) {
+    }
+
+    /**
+     * wildj's analysis, plus the edits {@code added} until {@code nestedCall},
+     * the member with the nested call, is excluded: what wildj made before its
+     * nested-inference rule. An added edit wildj also makes isn't added twice.
+     */
+    private static WorkspaceAnalysis.Rewriter beforeNestedInferenceRule(String nestedCall, Added... added) {
+        return (batch, options, progress) -> {
+            RewriteResult result = WorkspaceAnalysis.WILDJ.rewrite(batch, options, progress);
+            if (options.exclude().contains(nestedCall)) {
+                return result;
+            }
+            List<Edit> edits = new ArrayList<>(result.edits());
+            for (Added a : added) {
+                for (Path file : batch.units().keySet()) {
+                    if (!file.getFileName().toString().equals(a.file())) {
+                        continue;
+                    }
+                    String text = batch.analyzedText(file);
+                    int offset = -1;
+                    for (int i = 0; i <= a.occurrence(); i++) {
+                        offset = text.indexOf(a.oldType(), offset + 1);
+                    }
+                    int at = offset;
+                    if (edits.stream().noneMatch(e -> e.file().equals(file) && e.offset() == at)) {
+                        edits.add(new Edit(file, at, a.oldType().length(), a.oldType(), a.replacement(),
+                                a.oldType() + " -> " + a.replacement() + ": added by the test"));
+                    }
+                }
+            }
+            edits.sort(Comparator.comparing((Edit e) -> e.file().toString()).thenComparingInt(Edit::offset));
+            return new RewriteResult(edits, result.problems());
+        };
+    }
+
+    /** wildj keeps the return of {@code id}, whose call is an argument of {@code id}: nothing for ECJ to reject. */
+    @Test
+    void wildjKeepsTheReturnOfANestedGenericCall() throws Exception {
+        Map<String, String> files = new HashMap<>(WorkspaceAnalysisTest.COVARIANT_SOURCE);
+        files.put("ecj/Twice.java", TWICE);
+        IJavaProject project = TestProjects.create("ecj-wildj", "11", files);
+
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
+
+        assertEquals(List.of(
+                "Twice.java: Iterator<X> -> Iterator<? extends X>",
+                "Use.java: Source<String> -> Source<? extends String>"),
+                SampleProjectTest.describe(result.edits()));
+        assertEquals(WorkspaceAnalysisTest.standalone(project, AnalysisOptions.DEFAULT).edits().size(),
+                result.edits().size(), "the command line's edits");
+        assertEquals(List.of(), result.excluded());
+        assertEquals(List.of(), describe(result));
+        DependentProjectsTest.assertCompilesAfter(result, project);
+    }
+
     @Test
     void aRewriteEcjRejectsIsGivenUpAndTheOthersKept() throws Exception {
         Map<String, String> files = new HashMap<>(WorkspaceAnalysisTest.COVARIANT_SOURCE);
         files.put("ecj/Twice.java", TWICE);
         IJavaProject project = TestProjects.create("ecj-same-file", "11", files);
 
-        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null,
+                beforeNestedInferenceRule("ecj.Twice.twice",
+                        new Added("Twice.java", "Iterator<T>", 0, "Iterator<? extends T>"),
+                        new Added("Twice.java", "Iterator<T>", 1, "Iterator<? extends T>")));
 
-        assertEquals(List.of(
-                "Twice.java: Iterator<T> -> Iterator<? extends T>",
-                "Twice.java: Iterator<T> -> Iterator<? extends T>",
-                "Twice.java: Iterator<X> -> Iterator<? extends X>",
-                "Use.java: Source<String> -> Source<? extends String>"),
-                SampleProjectTest.describe(WorkspaceAnalysisTest.standalone(project, AnalysisOptions.DEFAULT)
-                        .edits().stream().sorted((a, b) -> a.file().getFileName().compareTo(b.file().getFileName()))
-                        .toList()),
-                "the command line (checked with javac) makes the rewrite");
         assertEquals(List.of("Use.java: Source<String> -> Source<? extends String>"),
                 SampleProjectTest.describe(result.edits()));
         assertEquals(List.of("ecj.Twice.twice"), result.excluded());
         assertEquals(List.of("Twice.java:14: The method id(Iterator<? extends T>) in the type Twice<X> is not "
                 + "applicable for the arguments (Iterator<capture#2-of ? extends X>)"), describe(result));
+        assertEquals(2, result.rounds());
         assertFalse(result.gaveUp());
         RefactoringStatus status = Changes.status(result);
         assertEquals(RefactoringStatus.INFO, status.getSeverity());
@@ -98,9 +163,11 @@ class EcjCheckTest {
                         }
                         """));
 
-        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null);
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null,
+                beforeNestedInferenceRule("ecj.Caller.twice",
+                        new Added("Ids.java", "Iterator<T>", 0, "Iterator<? extends T>"),
+                        new Added("Ids.java", "Iterator<T>", 1, "Iterator<? extends T>")));
 
-        assertFalse(WorkspaceAnalysisTest.standalone(project, AnalysisOptions.DEFAULT).edits().isEmpty());
         assertEquals(List.of(), result.edits());
         assertEquals(List.of("ecj.Caller.twice"), result.excluded());
         assertEquals(1, result.ecjErrors().size(), result.ecjErrors()::toString);

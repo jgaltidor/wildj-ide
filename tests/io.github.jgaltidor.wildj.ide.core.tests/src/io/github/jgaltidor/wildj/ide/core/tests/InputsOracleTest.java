@@ -28,29 +28,18 @@ import io.github.jgaltidor.wildj.ide.core.WorkspaceAnalysis;
  */
 class InputsOracleTest {
 
-    private static final String LISTS_93 = "Lists.java:93: The method idItr(Iterator<? extends T>) in the type IList "
-            + "is not applicable for the arguments (Iterator<capture#6-of ? extends X>)";
-
-    private static final List<String> LISTS_GIVEN_UP = List.of(
-            "Lists.java:86: Iterator<T> -> Iterator<? extends T>",
-            "Lists.java:86: Iterator<T> -> Iterator<? extends T>",
-            "Lists.java:90: Iterator<X> -> Iterator<? extends X>",
-            "Lists.java:117: Iterator<E> -> Iterator<? extends E>");
-
     /**
      * The command line's edits the plugin gives up because Eclipse's
-     * compiler (ECJ) would reject them, though javac accepts them: an ECJ bug
-     * with nested generic calls on wildcard types (docs/ecj-differences.md),
-     * found at Lists.java:93, which excludes IList.getIterator, its override
-     * and what reaches it.
+     * compiler (ECJ) would reject them, though javac accepts them
+     * (docs/ecj-differences.md): none. They were 4 at Lists.java:93, an ECJ
+     * bug with nested generic calls on wildcard types, until wildj's
+     * nested-inference rule (VarJ's unsafe rewrite 14) kept the return of
+     * {@code IList.idItr}, whose call is an argument of {@code idItr}.
      */
-    private static final Map<String, List<String>> ECJ_GIVEN_UP = Map.of(
-            "varj-unittests", LISTS_GIVEN_UP,
-            "varj-unittests-bodies", LISTS_GIVEN_UP);
+    private static final Map<String, List<String>> ECJ_GIVEN_UP = Map.of();
 
-    private static final Map<String, List<String>> ECJ_ERRORS = Map.of(
-            "varj-unittests", List.of(LISTS_93),
-            "varj-unittests-bodies", List.of(LISTS_93));
+    /** The ECJ errors that made the plugin give them up. */
+    private static final Map<String, List<String>> ECJ_ERRORS = Map.of();
 
     @ParameterizedTest(name = "{0}, bodies={2}")
     @CsvSource({

@@ -31,6 +31,7 @@ import io.github.jgaltidor.wildj.api.AnalysisOptions;
 import io.github.jgaltidor.wildj.api.Analyzer.RewriteResult;
 import io.github.jgaltidor.wildj.api.Edit;
 import io.github.jgaltidor.wildj.api.Problem;
+import io.github.jgaltidor.wildj.api.Progress;
 import io.github.jgaltidor.wildj.jdt.JdtAnalyzer;
 
 /**
@@ -104,6 +105,19 @@ public final class WorkspaceAnalysis {
         }
     }
 
+    /**
+     * The analysis run on each batch: wildj's ({@link #WILDJ}), or, in tests,
+     * one that makes edits wildj no longer makes, such as a rewrite Eclipse's
+     * compiler rejects, to check what the plugin does with them.
+     */
+    @FunctionalInterface
+    public interface Rewriter {
+        RewriteResult rewrite(ProjectSources batch, AnalysisOptions options, Progress progress);
+    }
+
+    /** wildj's analysis. */
+    public static final Rewriter WILDJ = new JdtAnalyzer()::rewrite;
+
     /** An edit as batches are compared on it: its place and its new text. */
     private record Key(Path file, int offset, int length, String replacement) {
         static Key of(Edit e) {
@@ -124,6 +138,15 @@ public final class WorkspaceAnalysis {
      */
     public static Result rewrite(Selection selection, boolean bodies, IProgressMonitor monitor)
             throws CoreException {
+        return rewrite(selection, bodies, monitor, WILDJ);
+    }
+
+    /**
+     * {@link #rewrite(Selection, boolean, IProgressMonitor)} with
+     * {@code rewriter} as the analysis of each batch.
+     */
+    public static Result rewrite(Selection selection, boolean bodies, IProgressMonitor monitor, Rewriter rewriter)
+            throws CoreException {
         SubMonitor progress = SubMonitor.convert(monitor, "Generalizing types with wildcards", 100);
         IJavaProject project = selection.project();
         List<IJavaProject> dependents = dependents(project);
@@ -143,7 +166,6 @@ public final class WorkspaceAnalysis {
         TreeSet<String> excluded = new TreeSet<>();
         Set<Problem> ecjErrors = new LinkedHashSet<>();
         Map<ProjectSources, List<EcjCheck.Error>> before = new HashMap<>();
-        JdtAnalyzer analyzer = new JdtAnalyzer();
         for (int round = 1;; round++) {
             progress.setWorkRemaining(batches.size() * 20 + 10);
             List<RewriteResult> results = new ArrayList<>();
@@ -152,7 +174,7 @@ public final class WorkspaceAnalysis {
                 AnalysisOptions options = AnalysisOptions.DEFAULT.withBodies(bodies)
                         .withSelection(selection.only(), List.copyOf(excluded));
                 try {
-                    results.add(analyzer.rewrite(batch, options, new MonitorProgress(progress.split(10))));
+                    results.add(rewriter.rewrite(batch, options, new MonitorProgress(progress.split(10))));
                 } catch (AnalysisCanceledException e) {
                     throw new OperationCanceledException();
                 }
