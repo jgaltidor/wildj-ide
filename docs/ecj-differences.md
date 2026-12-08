@@ -4,7 +4,7 @@ wildj checks its rewrites by compiling them with javac (its `CompileCheckTest`).
 
 ## 1. Nested generic calls on a wildcard type (found 2026-12-06)
 
-**Where:** VarJ's `unittests/Lists.java`, from signatures and with `--bodies`. wildj generalizes
+**Where:** VarJ's `unittests/Lists.java`, from signatures and with `--bodies`. Until its nested-inference rule (VarJ's unsafe rewrite 14, wildj PR #31, 2026-12-07), wildj generalized
 
 ```java
 public static <T> Iterator<T> idItr(Iterator<T> itr) { return itr; }
@@ -19,7 +19,9 @@ The method idItr(Iterator<? extends T>) in the type IList is not applicable for 
 
 **Why it's ECJ's bug:** the inner call returns `Iterator<? extends X>` (T = X); the outer call's argument is its capture, `Iterator<CAP>` with `CAP <: X`, which `Iterator<? extends T>` accepts with T = X (or T = CAP). A minimal example is in [`docs/ecj-examples/nested-wildcard-call`](ecj-examples/nested-wildcard-call); ECJ rejects it at every level from 8 to 21 (its batch compiler no longer takes `-1.7`).
 
-**Status:** the plugin gives these rewrites up: it compiles its edits with ECJ before offering them, and excludes the declarations around new errors (`EcjCheck`; done 2026-12-06). `InputsOracleTest` lists the CLI's edits given up (`ECJ_GIVEN_UP`: `idItr`'s parameter and return, `getIterator`'s return and its override's in `SpecialIList`) and the error that caused it (`ECJ_ERRORS`). Decided 2026-12-06 (`docs/roadmap.md`, "Open", 6): (a) the plugin checks its changes with ECJ and gives up the rewrites that ECJ rejects; (c) report the bug to Eclipse JDT once wildj and wildj-ide are public, with the draft below.
+**wildj no longer makes it (2026-12-07).** Its nested-inference rule keeps the return of a generic method whose call is an argument of a call that infers its type arguments, because javac's Java 8 inference fails on the same shape in other cases (wildj's `docs/newer-libraries.md`, section 3). That is exactly this bug's shape: ECJ accepts the variants without the nested inferring call (one call, the inner result in a local, explicit type arguments `Min.<X>id(Min.<X>id(...))`, checked 2026-12-07 with the 2026-09 batch compiler), and wildj now keeps `idItr`'s return, so on `Lists.java` the CLI's edits compile with ECJ and the check gives up nothing. The ECJ check stays, as a safety net for differences not found yet (decided 2026-12-07); its tests (`EcjCheckTest`) add the edits wildj made before the rule through a `WorkspaceAnalysis.Rewriter`. The bug is still ECJ's, and still to report.
+
+**Status before the rule:** the plugin gave these rewrites up: it compiles its edits with ECJ before offering them, and excludes the declarations around new errors (`EcjCheck`; done 2026-12-06). `InputsOracleTest` lists the CLI's edits given up (`ECJ_GIVEN_UP`: `idItr`'s parameter and return, `getIterator`'s return and its override's in `SpecialIList`) and the error that caused it (`ECJ_ERRORS`). Decided 2026-12-06 (`docs/roadmap.md`, "Open", 6): (a) the plugin checks its changes with ECJ and gives up the rewrites that ECJ rejects; (c) report the bug to Eclipse JDT once wildj and wildj-ide are public, with the draft below.
 
 **Reporting it (to do once the repositories are public).** Where: https://github.com/eclipse-jdt/eclipse.jdt.core/issues. First search the open and closed issues there for "capture" and "not applicable for the arguments" with nested generic method calls, in case it is known or fixed; if fixed, note the version here and in `InputsOracleTest`. Before filing, run the reproduction again with the latest Eclipse and update the versions. The draft needs nothing from this repository: the example is self-contained.
 

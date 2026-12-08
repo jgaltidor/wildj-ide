@@ -6,7 +6,7 @@
 The method id(Iterator<? extends T>) in the type Min<X> is not applicable for the arguments (Iterator<capture#2-of ? extends X>)
 ```
 
-wildj makes code of this shape when it generalizes a generic method's parameter and return type from `Iterator<T>` to `Iterator<? extends T>` and a caller nests two calls (VarJ's `unittests/Lists.java`, line 93, `IList.idItr(IList.idItr(...))`). See [`docs/ecj-differences.md`](../../ecj-differences.md), which also has a bug report drafted for Eclipse JDT, to file once the repositories are public.
+wildj made code of this shape, until its nested-inference rule (2026-12-07) kept such returns, when it generalizes a generic method's parameter and return type from `Iterator<T>` to `Iterator<? extends T>` and a caller nests two calls (VarJ's `unittests/Lists.java`, line 93, `IList.idItr(IList.idItr(...))`). See [`docs/ecj-differences.md`](../../ecj-differences.md), which also has a bug report drafted for Eclipse JDT, to file once the repositories are public.
 
 Two variants that ECJ compiles (checked 2026-12-06), which the bug report mentions:
 
