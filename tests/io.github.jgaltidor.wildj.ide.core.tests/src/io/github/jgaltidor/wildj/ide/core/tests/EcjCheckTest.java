@@ -180,8 +180,9 @@ class EcjCheckTest {
 
     /**
      * Skips a test whose added rewrite this Eclipse's compiler accepts: the
-     * ECJ bug it relies on (docs/ecj-differences.md) is in ECJ 3.46 and 3.47
-     * (Eclipse 2026-09), not in Eclipse 2023-12's, where nothing is given up.
+     * ECJ bug it relies on (docs/ecj-differences.md) is in Eclipse 2026-09's
+     * compiler (ECJ 3.46.100 to 3.46.200), not in older ones such as Eclipse
+     * 2023-12's, where nothing is given up, and is fixed in ECJ 3.47.0.
      */
     private static void assumeEcjRejects(WorkspaceAnalysis.Result result) {
         assumeFalse(result.ecjErrors().isEmpty(), "this Eclipse's compiler accepts the rewrite: nothing to give up");
