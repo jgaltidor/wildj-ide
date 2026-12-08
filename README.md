@@ -54,13 +54,22 @@ The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its 
 
 To undo, choose **Edit > Undo Generalize Types with Wildcards** from the menu bar, with the Package Explorer active: every edit is undone together. Cmd+Z in a Java editor you opened after the refactoring only undoes typing in that editor, not the refactoring. If the projects have compile errors, a window lists them first, because they can hide uses from the analysis: click **Continue** to see the preview anyway, or **Cancel** to fix them first.
 
-To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn verify`: it writes the same update site in seconds, without running the tests (run `mvn verify` before committing). Every build has a newer version (its build time), so installing it again (step 2) updates the plugin in place. If wildj changed, run `./gradlew publishToMavenLocal` in `<wildj>` first, and uninstall the plugin before installing again (**Installation Details**, select the feature, **Uninstall...**, **Restart Now**): wildj's own bundle keeps the same version in every build, so Eclipse would keep the old one (user guide, section 8).
+To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn verify`: it writes the same update site in seconds, without running the tests (run `mvn verify` before committing). Every build has a newer version (its build time), so installing it again (step 2) updates the plugin in place. If wildj changed, run `./gradlew publishToMavenLocal` in `<wildj>` first, and [uninstall](#uninstall) the plugin before installing again: wildj's own bundle keeps the same version in every build, so Eclipse would keep the old one (user guide, section 8).
 
 ### Limits to know
 
 - **Java 7 features are what it refactors well.** Near lambdas, method references and `var` it gives up rewrites instead of risking a compile error. It has no rules for Java 12+ features (records, sealed types, patterns) and doesn't yet refuse projects at source level 12 or newer: use it on Java 11 or older code.
 - **It sees only the workspace.** It checks the uses of a declaration in the selected project and the workspace projects that depend on it. If code outside the workspace compiles against the project's public API, a changed public signature can break that code.
 - **Large projects take time:** about 30 seconds for Guava 33 (610 files), a few seconds for most projects.
+
+### Uninstall
+
+1. Choose **Help > About Eclipse IDE** (**Eclipse > About Eclipse IDE** on macOS), then click **Installation Details**.
+2. On the **Installed Software** tab, select **wildj: Generalize Types with Wildcards** and click **Uninstall...**.
+3. The **Uninstall** window lists the feature: click **Finish**.
+4. Click **Restart Now**.
+
+After the restart, **Generalize Types with Wildcards** is gone from the Refactor menus. To remove the update site too: **Help > Install New Software...**, click **Manage...**, select `wildj (local build)` and click **Remove**, then **Apply and Close**.
 
 ## Building and testing
 
