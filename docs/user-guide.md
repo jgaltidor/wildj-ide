@@ -187,4 +187,5 @@ mvn package
 - **`mvn verify` fails with "Could not resolve ... io.github.jgaltidor:wildj:0.1.0-SNAPSHOT"**: wildj isn't in Maven local. Run `./gradlew publishToMavenLocal` in `<wildj>`.
 - **The install says "Cannot complete the install because one or more required items could not be found", naming `org.eclipse.jdt.core`**: your Eclipse is older than 2023-12 or has no Java tools. The plugin needs JDT Core 3.36 or later and Java 17.
 - **No Generalize Types with Wildcards in the Refactor menu**: check that the plugin is installed (end of step 3), and that you right-clicked a Java element (a Java project, package, file, type or member) in the Package Explorer. In the menu bar, **Refactor** has it when the Package Explorer, a Java editor or another Java view is active. In the Java editor, it is in the context menu itself, not in its **Refactor** submenu.
-- **Something failed**: errors go to Eclipse's error log, **Window > Show View > Other... > General > Error Log**.
+- **"Generalize Types with Wildcards failed unexpectedly"**: a bug in the plugin. Nothing was changed. The details are in Eclipse's error log, **Window > Show View > Other... > General > Error Log**: please report the error with them.
+- **Something else failed**: errors go to the same error log.
