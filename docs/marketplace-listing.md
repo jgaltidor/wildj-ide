@@ -1,6 +1,8 @@
-# Eclipse Marketplace listing (draft)
+# Eclipse Marketplace listing
 
 The text for the listing at https://marketplace.eclipse.org/ ("Add Content" after signing in with an Eclipse account). Submit it once https://jgaltidor.github.io/wildj-ide-updates/ serves the signed 1.0.0 site (`RELEASING.md`). The Marketplace team reviews new listings before they appear.
+
+**Status:** submitted 2026-12-08 as https://marketplace.eclipse.org/content/wildj (name `wildj`: the form asks for product names only, no taglines), waiting for moderation. Left out until the repositories are public: the source code and support URLs below; add them then (**Edit** on the listing). The Solution URL is the update site's page.
 
 **Name:** wildj: Generalize Types with Wildcards
 
@@ -28,4 +30,6 @@ The text for the listing at https://marketplace.eclipse.org/ ("Add Content" afte
 
 **Source code / support URL:** https://github.com/jgaltidor/wildj-ide (once public); issues: https://github.com/jgaltidor/wildj-ide/issues
 
-**Screenshots** (to take in a clean Eclipse with `examples/sample-project`): the Refactor menu with the item; the options page; the preview with an edit and its explanation.
+**Screenshots** (to take in a clean Eclipse with `examples/sample-project`): the Refactor menu with the item; the options page; the preview with an edit and its explanation. Submitted: from Eclipse 2026-12 RC1, the Package Explorer's context menu, the options page, and the preview.
+
+**Logo:** [`docs/logo/wildj-logo.svg`](logo/wildj-logo.svg), `<?>` in monospace, white and amber on dark blue. The Marketplace shows logos at 110x80; the listing has `wildj-logo-440x320.png`, which it scales down. Original: no Java or Eclipse marks or colors copied. To change it, edit the SVG and render both PNGs (headless Chrome: `--screenshot` of a page showing the SVG at each size).
