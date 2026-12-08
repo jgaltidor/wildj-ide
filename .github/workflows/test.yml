@@ -1,0 +1,153 @@
+# Builds and tests the plugin on pull requests and on pushes to main, with
+# wildj built from source: wildj is checked out next to this repository (as
+# in a local setup, where the tests read ../wildj's test inputs and its varj
+# submodule) and published to Maven local, where the target platform reads it.
+# The wildj branch with the same name as this one is used if there is one
+# (for a change made in both repositories), else wildj's main.
+#
+# Two jobs, in parallel:
+# - verify: mvn verify (the bundles, the core tests, the UI tests in a
+#   virtual display, the update site).
+# - libraries: mvn verify -Plibraries (the paper's five libraries and wildj's
+#   Java 8+ libraries as Eclipse projects: the edits equal the command
+#   line's, no new build errors).
+# Each fails if a test was skipped (wildj's scripts/check-no-skipped-tests.sh):
+# tests skip when JDK7_RT, JDK8_HOME or the libraries are missing.
+#
+# It runs only when a change touches something the build or the tests read.
+# Changes to Markdown files alone skip it. To run it anyway, use "Run
+# workflow" on the Actions tab.
+name: test
+
+on:
+  pull_request:
+    paths: &paths
+      - 'bundles/**'
+      - 'features/**'
+      - 'releng/**'
+      - 'tests/**'
+      - 'examples/**'
+      - 'pom.xml'
+      - '.github/workflows/test.yml'
+      - '!**/*.md'
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [verify, libraries]
+    name: ${{ matrix.job }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      JDK7_RT: ${{ github.workspace }}/.cache/jdk7/rt.jar
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wildj-ide
+
+      - name: Choose the wildj branch
+        id: wildj
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/jgaltidor/wildj.git "$BRANCH" >/dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          repository: jgaltidor/wildj
+          ref: ${{ steps.wildj.outputs.ref }}
+          path: wildj
+          submodules: true
+
+      # JDK 8's javac for the tests that need JDK8_HOME; installed first, so
+      # that JDK 21 (which runs Gradle, Maven and Eclipse) is the default.
+      - uses: actions/setup-java@v6
+        id: jdk8
+        with:
+          distribution: temurin
+          java-version: 8
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: wildj-ide/**/pom.xml
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('wildj/build.gradle', 'wildj/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Cache JDK 7's rt.jar
+        uses: actions/cache@v6
+        with:
+          path: .cache/jdk7
+          key: jdk7-rt-${{ hashFiles('wildj/varj/tools/fetch-jdk7-rt.sh') }}
+
+      - name: Fetch JDK 7's rt.jar
+        run: wildj/varj/tools/fetch-jdk7-rt.sh "$JDK7_RT"
+
+      - name: Cache the Java 8+ libraries
+        if: matrix.job == 'libraries'
+        uses: actions/cache@v6
+        with:
+          path: wildj/newer_libs
+          key: newer-libs-${{ hashFiles('wildj/scripts/fetch-newer-libs.sh') }}
+
+      - name: Fetch the Java 8+ libraries
+        if: matrix.job == 'libraries'
+        run: wildj/scripts/fetch-newer-libs.sh
+
+      - name: Publish wildj to Maven local
+        working-directory: wildj
+        run: ./gradlew publishToMavenLocal
+
+      - name: mvn verify
+        if: matrix.job == 'verify'
+        working-directory: wildj-ide
+        env:
+          JDK8_HOME: ${{ steps.jdk8.outputs.path }}
+        # The UI tests open a workbench window: xvfb-run gives them a display.
+        run: xvfb-run -a mvn -B verify
+
+      - name: mvn verify -Plibraries
+        if: matrix.job == 'libraries'
+        working-directory: wildj-ide
+        env:
+          JDK8_HOME: ${{ steps.jdk8.outputs.path }}
+        run: mvn -B verify -Plibraries
+
+      - name: No test was skipped
+        run: |
+          wildj/scripts/check-no-skipped-tests.sh wildj-ide/tests/io.github.jgaltidor.wildj.ide.core.tests/target/surefire-reports
+          if [ "${{ matrix.job }}" = verify ]; then
+            wildj/scripts/check-no-skipped-tests.sh wildj-ide/tests/io.github.jgaltidor.wildj.ide.ui.tests/target/surefire-reports
+          fi
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.job }}
+          path: wildj-ide/tests/*/target/surefire-reports

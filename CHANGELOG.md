@@ -5,11 +5,13 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 ## [Unreleased]
 
 ### Added
+- CI (`.github/workflows/test.yml`): on pull requests and pushes to `main` that change code, `mvn verify` (the UI tests in a virtual display) and `mvn verify -Plibraries`, in parallel, with wildj checked out next to this repository and built from source (its branch of the same name, if any, else `main`). Each job fails if a test was skipped. Markdown-only changes skip it. Possible now that wildj is public.
 - Generalize the declaration under the caret (issue #21): in the Java editor, with the caret on a field's, parameter's or local's name or type, or on a method's return type, **Generalize Types with Wildcards...** generalizes that declaration alone, with the declarations its value flows to (wildj's selection by position, wildj#39); anywhere else, the member around the caret, as before. The wizard's first page names it ("Generalizes `to` in `Shelter.move`, and the declarations its value flows to, ..."), and if nothing changes, the status says why: wildj's reason it can't be generalized, or that it is already as general as it can be. The refactoring history records the caret and the declaration, and running it again refuses a file where the caret no longer selects it. `Declaration` finds it in the editor's syntax tree; `DeclarationSelectionTest` and `RefactoringUiTest` check it. Needs wildj 1.1.0.
 - A logo, `<?>` (`docs/logo/`), used by the Eclipse Marketplace listing (https://marketplace.eclipse.org/content/wildj, submitted 2026-12-08).
 
 ### Changed
 - The README and the user guide install the release from its update site, https://jgaltidor.github.io/wildj-ide-updates/, first, with the two trust windows it opens (the site's certificate, then the signing key); building the plugin yourself comes second. `RELEASING.md`'s install check names both windows.
+- The README is written for a public repository: no "Private", the Marketplace listing, and current limits (rewrites are given up near Java 8+ features, records and patterns included).
 - The wizard's options page says it adds unbounded `?` wildcards too: "(? extends, ? super, ?)" (issue #19).
 
 ## [1.0.0] - 2026-12-08

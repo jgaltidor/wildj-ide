@@ -1,6 +1,6 @@
 # wildj-ide
 
-Private. IDE plugins that refactor Java generics by inferring wildcards: they add or generalize use-site wildcards (`? extends`, `? super`) where that makes declarations more reusable without breaking compilation. They are built on [`wildj`](https://github.com/jgaltidor/wildj) (private), which reimplements VarJ's analysis on Eclipse JDT. VarJ (https://github.com/jgaltidor/VarJ) is public: keep `wildj` and `wildj-ide` out of it (see `CLAUDE.md`).
+IDE plugins that refactor Java generics by inferring wildcards: they add or generalize use-site wildcards (`? extends`, `? super`, `?`) where that makes declarations more reusable without breaking compilation. They are built on [`wildj`](https://github.com/jgaltidor/wildj), which reimplements the analysis of [VarJ](https://github.com/jgaltidor/VarJ), the OOPSLA 2014 paper's tool, on Eclipse JDT. The plugin is on the [Eclipse Marketplace](https://marketplace.eclipse.org/content/wildj).
 
 First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, from one repository. **Java versions.** The first version refactors the features of **Java 7 and older** (generics, wildcards, varargs), which is what wildj and VarJ handle well, in projects at any source level up to Java 11. For code that uses Java 8+ features (lambdas, method references, `var`), wildj gives up rewrites rather than risk breaking compilation; better support comes later.
 
@@ -9,7 +9,7 @@ First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, f
 - [`docs/roadmap.md`](docs/roadmap.md): the plan, its phases and decisions.
 - [`RELEASING.md`](RELEASING.md): how a release is built, signed and published to the update site.
 
-Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. It has been checked on the paper's five libraries and on three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT): the same edits as wildj's command line, and no new build errors in Eclipse after applying them. Version 1.0.0 is released on a signed update site (below). Next: the Eclipse Marketplace listing, then VS Code (see the roadmap).
+Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. It has been checked on the paper's five libraries and on three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT): the same edits as wildj's command line, and no new build errors in Eclipse after applying them. Version 1.0.0 is released on a signed update site (below) and listed on the Eclipse Marketplace. Next: 1.1.0 (generalizing the declaration under the caret, done on `main`), then VS Code (see the roadmap).
 
 ## Install
 
@@ -73,7 +73,7 @@ To try a change in Eclipse quickly, rebuild with `mvn package` instead of `mvn v
 
 ## Limits to know
 
-- **Java 7 features are what it refactors well.** Near lambdas, method references and `var` it gives up rewrites instead of risking a compile error. It has no rules for Java 12+ features (records, sealed types, patterns) and doesn't yet refuse projects at source level 12 or newer: use it on Java 11 or older code.
+- **Java 7 features are what it refactors well.** Near newer features (lambdas, method references, `var`, records, patterns, switch expressions) it gives up rewrites instead of risking a compile error, so on modern code it finds fewer rewrites than it could. Precise rules for those features come later.
 - **It sees only the workspace.** It checks the uses of a declaration in the selected project and the workspace projects that depend on it. If code outside the workspace compiles against the project's public API, a changed public signature can break that code.
 - **Large projects take time:** about 30 seconds for Guava 33 (610 files), a few seconds for most projects.
 
@@ -88,7 +88,7 @@ After the restart, **Generalize Types with Wildcards** is gone from the Refactor
 
 ## Building and testing
 
-`mvn verify` (step 1 above) builds the bundles, runs the fast tests headless, and writes the p2 update site. `mvn package` writes the same update site without running any tests (the tests run in Maven's `integration-test` phase, after `package`): a few seconds, for trying a change in Eclipse. `mvn verify -Plibraries` runs the tests on whole libraries (with `JDK7_RT` and `JDK8_HOME` set; see [`DEVELOPMENT.md`](DEVELOPMENT.md)).
+`mvn verify` (step 1 above) builds the bundles, runs the fast tests headless, and writes the p2 update site. `mvn package` writes the same update site without running any tests (the tests run in Maven's `integration-test` phase, after `package`): a few seconds, for trying a change in Eclipse. `mvn verify -Plibraries` runs the tests on whole libraries (with `JDK7_RT` and `JDK8_HOME` set; see [`DEVELOPMENT.md`](DEVELOPMENT.md)). CI (`.github/workflows/test.yml`) runs both, with wildj built from source, on every pull request and push to `main` that changes code.
 
 ## Citing
 
