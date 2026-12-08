@@ -12,7 +12,7 @@
 
   <groupId>io.github.jgaltidor</groupId>
   <artifactId>wildj-ide-parent</artifactId>
-  <version>1.1.2-SNAPSHOT</version>
+  <version>1.1.3-SNAPSHOT</version>
   <packaging>pom</packaging>
   <name>wildj-ide</name>
 
