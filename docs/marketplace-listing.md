@@ -1,0 +1,31 @@
+# Eclipse Marketplace listing (draft)
+
+The text for the listing at https://marketplace.eclipse.org/ ("Add Content" after signing in with an Eclipse account). Submit it once https://jgaltidor.github.io/wildj-ide-updates/ serves the signed 1.0.0 site (`RELEASING.md`). The Marketplace team reviews new listings before they appear.
+
+**Name:** wildj: Generalize Types with Wildcards
+
+**Short description (teaser):** A refactoring that generalizes your Java generics with wildcards (`? extends`, `? super` and `?`) where that makes methods more reusable, without breaking compilation.
+
+**Description:**
+
+> Generic code is easier to reuse when its parameter types use wildcards: a method that only reads from a `List<Number>` can take a `List<? extends Number>`, and so accept a `List<Integer>` too. A method that only calls `size()` on a `List<String>` can take any `List<?>`. Writing those wildcards by hand is tedious and easy to get wrong.
+>
+> **Refactor > Generalize Types with Wildcards...** infers them for you. It analyzes how each generic type's parameters are used (its *variance*), finds the declarations whose types can be generalized, and checks that every change keeps the program compiling and calling the same methods. It works on a project, package, file, type or member, previews every edit with an explanation, and is undoable like any Eclipse refactoring. With **Analyze method bodies** checked, it also infers from how each method uses its parameters, not only from the generic types' declarations. Run Eclipse's **Infer Generic Type Arguments** first on code that still uses raw types.
+>
+> It is based on the OOPSLA 2014 paper *Refactoring Java Generics by Inferring Wildcards, In Practice* (John Altidor and Yannis Smaragdakis, https://doi.org/10.1145/2660193.2660203) and its tool VarJ (https://github.com/jgaltidor/VarJ), with the sixteen kinds of unsafe rewrite found since then fixed or guarded against. It refactors the generics of Java 5 to 7 fully, and reads code using newer Java features conservatively: it leaves declarations those features touch unchanged rather than risk a change that doesn't compile.
+
+**Categories:** Tools; Programming Languages; Code Management
+
+**Tags:** java, generics, wildcards, refactoring, jdt
+
+**Update site URL:** https://jgaltidor.github.io/wildj-ide-updates/
+
+**Feature to install:** `io.github.jgaltidor.wildj.ide.feature` (wildj: Generalize Types with Wildcards)
+
+**Supported Eclipse versions:** 2023-12 (4.30) and later. **Java:** 17 or later (Eclipse's own requirement). **Platforms:** all.
+
+**License:** Apache 2.0 (free, open source once the repositories are public)
+
+**Source code / support URL:** https://github.com/jgaltidor/wildj-ide (once public); issues: https://github.com/jgaltidor/wildj-ide/issues
+
+**Screenshots** (to take in a clean Eclipse with `examples/sample-project`): the Refactor menu with the item; the options page; the preview with an edit and its explanation.
