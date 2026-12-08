@@ -22,6 +22,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `docs/roadmap.md` is the plan and the source of truth for this repo's decisions and status. Read it before starting work, and update its status when a phase finishes. Decisions that concern wildj too are in wildj's `docs/roadmap.md` ("Repo 3: IDE plugins"); keep the two consistent. In wildj's roadmap, "Repo 1" is VarJ, "Repo 2" is wildj and "Repo 3" is this repo.
 
+## Working across the three repos
+
+Sessions can start here, in `../wildj` or in `../VarJ` (the clones sit side by side in `~/Documents/mywork/repos/`). wildj's `docs/roadmap.md` keeps the decisions that concern all three, and its "Open in wildj" lists the analysis work this plugin is waiting on (Guava 33's analysis time, type annotations). When the plugin needs an analysis change, make it in `../wildj` (its `CLAUDE.md`: a rule for Java ≤ 11 code is prototyped in VarJ first, in VarJ's own terms), then `./gradlew publishToMavenLocal` there and run `mvn verify` and `mvn verify -Plibraries` here. The library tests need `JDK7_RT` and `JDK8_HOME` (or `JAVA8_HOME`), and wildj's Java 8+ libraries fetched by its `scripts/fetch-newer-libs.sh`; without them cases are skipped, so check the skipped count.
+
 ## Private: keep it out of VarJ
 
 This repository and `wildj` are **private**; VarJ (`jgaltidor/VarJ`) is **public**. Never mention `wildj`, `wildj-ide`, the JDT reimplementation, IDE plugins, or "Repo 2/3" in anything public in VarJ: its files, commit messages, PR titles and descriptions, or release notes. When work here needs a change in VarJ, describe it in VarJ in VarJ's own terms.
