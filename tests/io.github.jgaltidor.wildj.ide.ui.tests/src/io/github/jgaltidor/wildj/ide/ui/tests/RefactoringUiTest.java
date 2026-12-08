@@ -27,6 +27,7 @@ import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.IMethod;
 import org.eclipse.jdt.core.JavaCore;
 import org.eclipse.jdt.launching.JavaRuntime;
 import org.eclipse.jdt.ui.IPackagesViewPart;
@@ -64,6 +65,7 @@ import org.junit.jupiter.api.Test;
 class RefactoringUiTest {
 
     private static final String LABEL = "Generalize Types with Wildcards...";
+    private static final String SELECTION_LABEL = "Generalize Types in Selection with Wildcards...";
     private static final String TITLE = "Generalize Types with Wildcards";
 
     private static final String SOURCE = """
@@ -115,7 +117,7 @@ class RefactoringUiTest {
 
         assertTrue(item.isEnabled(), "enabled on a Java project");
         assertEquals(1, labels(bar).stream().filter("Refactor"::equals).count(), labels(bar)::toString);
-        assertNextTo(refactor);
+        assertNextTo(refactor, false);
     }
 
     @Test
@@ -124,12 +126,82 @@ class RefactoringUiTest {
         Control tree = explorer.getTreeViewer().getControl();
 
         Menu context = show(tree.getMenu());
-        assertNextTo(show(find(context, "Refactor").getMenu()));
+        assertNextTo(show(find(context, "Refactor").getMenu()), true);
+    }
+
+    /**
+     * With a method selected in the Package Explorer, "Generalize Types with
+     * Wildcards..." changes the whole project (both methods), and "...in
+     * Selection..." that method alone.
+     */
+    @Test
+    void thePackageExplorerGeneralizesTheProjectOrTheSelection() throws Exception {
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        IMethod second = project.findType("p.Use").getMethods()[1];
+        assertEquals("second", second.getElementName());
+        String both = USE.replace("Source<String> s", "Source<? extends String> s")
+                .replace("Source<Integer> s", "Source<? extends Integer> s");
+
+        List<String> firstPage = new ArrayList<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        whenWizardOpens(failure, wizard -> {
+            firstPage.addAll(texts(wizard));
+            press(wizard, "OK");
+        });
+        runFromPackageExplorer(second, SELECTION_LABEL);
+        assertEquals(USE.replace("Source<Integer> s", "Source<? extends Integer> s"), text(use));
+        assertTrue(firstPage.stream().anyMatch(t -> t.startsWith(
+                "Generalizes the declarations in the selection, and the declarations their values flow to")),
+                firstPage::toString);
+        RefactoringCore.getUndoManager().performUndo(null, null);
+        assertEquals(USE, text(use));
+
+        firstPage.clear();
+        whenWizardOpens(failure, wizard -> {
+            firstPage.addAll(texts(wizard));
+            press(wizard, "OK");
+        });
+        runFromPackageExplorer(project.findType("p.Use").getMethods()[1], LABEL);
+        if (failure.get() != null) {
+            fail(failure.get());
+        }
+        assertEquals(both, text(use));
+        assertTrue(firstPage.stream().anyMatch(t -> t.startsWith(
+                "Generalizes the declarations in the project 'ui-test'.")), firstPage::toString);
     }
 
     /**
      * From the Java editor's context menu, with the caret in {@code second}:
-     * the wizard analyzes that method, shows the preview, and OK changes it
+     * "Generalize Types with Wildcards..." changes the whole project, both
+     * methods, as the main Refactor menu does.
+     */
+    @Test
+    void theEditorsContextMenuGeneralizesTheProject() throws Exception {
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        ITextEditor editor = (ITextEditor) IDE.openEditor(page, use, JavaUI.ID_CU_EDITOR);
+        editor.selectAndReveal(USE.indexOf("second"), 0);
+        processEvents();
+        ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
+
+        Menu context = show(viewer.getTextWidget().getMenu());
+        List<String> labels = labels(context);
+        assertEquals(labels.indexOf(LABEL) + 1, labels.indexOf(SELECTION_LABEL), labels::toString);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        whenWizardOpens(failure, wizard -> press(wizard, "OK"));
+        find(context, LABEL).notifyListeners(SWT.Selection, new Event());
+        processEvents();
+
+        if (failure.get() != null) {
+            fail(failure.get());
+        }
+        editor.doSave(null);
+        assertEquals(USE.replace("Source<String> s", "Source<? extends String> s")
+                .replace("Source<Integer> s", "Source<? extends Integer> s"), text(use));
+    }
+
+    /**
+     * From the Java editor's context menu, with the caret in {@code second}:
+     * "...in Selection..." analyzes that method, shows the preview, and OK changes it
      * alone; undo puts the file back.
      */
     @Test
@@ -141,7 +213,7 @@ class RefactoringUiTest {
         ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
 
         // In the context menu itself: JDT refills the editor's Refactor submenu each time it opens.
-        MenuItem item = find(show(viewer.getTextWidget().getMenu()), LABEL);
+        MenuItem item = find(show(viewer.getTextWidget().getMenu()), SELECTION_LABEL);
         List<String> preview = new ArrayList<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         whenWizardOpens(failure, wizard -> {
@@ -188,7 +260,7 @@ class RefactoringUiTest {
             processEvents();
             ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
 
-            MenuItem item = find(show(viewer.getTextWidget().getMenu()), LABEL);
+            MenuItem item = find(show(viewer.getTextWidget().getMenu()), SELECTION_LABEL);
             List<String> firstPage = new ArrayList<>();
             AtomicReference<Throwable> failure = new AtomicReference<>();
             whenWizardOpens(failure, wizard -> {
@@ -465,9 +537,14 @@ class RefactoringUiTest {
     }
 
     private void runFromPackageExplorer() throws Exception {
-        IPackagesViewPart explorer = (IPackagesViewPart) select(project);
+        runFromPackageExplorer(project, LABEL);
+    }
+
+    /** Selects {@code element} in the Package Explorer and chooses Refactor > {@code label} in its context menu. */
+    private void runFromPackageExplorer(Object element, String label) throws Exception {
+        IPackagesViewPart explorer = (IPackagesViewPart) select(element);
         Menu context = show(explorer.getTreeViewer().getControl().getMenu());
-        find(show(find(context, "Refactor").getMenu()), LABEL).notifyListeners(SWT.Selection, new Event());
+        find(show(find(context, "Refactor").getMenu()), label).notifyListeners(SWT.Selection, new Event());
         processEvents();
     }
 
@@ -512,12 +589,19 @@ class RefactoringUiTest {
 
     /**
      * The refactoring comes first in JDT's typeGroup3, before Generalize
-     * Declared Type and Infer Generic Type Arguments (whichever apply).
+     * Declared Type and Infer Generic Type Arguments (whichever apply); in
+     * context menus, "...in Selection..." right after it.
      */
-    private static void assertNextTo(Menu refactor) {
+    private static void assertNextTo(Menu refactor, boolean withSelection) {
         List<String> labels = labels(refactor);
         int i = labels.indexOf(LABEL);
         assertEquals("", labels.get(i - 1), labels::toString);
+        if (withSelection) {
+            assertEquals(SELECTION_LABEL, labels.get(i + 1), labels::toString);
+            i++;
+        } else {
+            assertTrue(!labels.contains(SELECTION_LABEL), labels::toString);
+        }
         assertTrue(List.of("Generalize Declared Type...", "Infer Generic Type Arguments...")
                 .contains(labels.get(i + 1)), labels::toString);
     }

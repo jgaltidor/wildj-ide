@@ -1,5 +1,6 @@
 package io.github.jgaltidor.wildj.ide.ui;
 
+import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.jface.dialogs.IDialogSettings;
 import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
@@ -64,8 +65,16 @@ final class OptionsPage extends UserInputWizardPage {
 
     private String description() {
         Declaration declaration = refactoring.selection() == null ? null : refactoring.selection().declaration();
-        String target = declaration == null ? "" : "Generalizes " + declaration.describe()
-                + ", and the declarations its value flows to, which must change with it. ";
+        String target;
+        if (declaration != null) {
+            target = "Generalizes " + declaration.describe()
+                    + ", and the declarations its value flows to, which must change with it. ";
+        } else if (refactoring.elements().size() == 1 && refactoring.elements().get(0) instanceof IJavaProject p) {
+            target = "Generalizes the declarations in the project '" + p.getElementName() + "'. ";
+        } else {
+            target = "Generalizes the declarations in the selection, and the declarations their values flow to,"
+                    + " which must change with them. ";
+        }
         return target + whatItDoes();
     }
 
