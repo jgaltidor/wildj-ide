@@ -10,7 +10,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 - A logo, `<?>` (`docs/logo/`), used by the Eclipse Marketplace listing (https://marketplace.eclipse.org/content/wildj, submitted 2026-12-08).
 
 ### Changed
-- Stale docs updated now that the repositories are public: the README and roadmap no longer call the Marketplace listing live (it awaits review) and point to the update site; `docs/marketplace-listing.md` says to add the source and support URLs; the roadmap's and CLAUDE.md's status cover CI and 1.1.0.
+- Stale docs updated now that the repositories are public: the README and roadmap no longer call the Marketplace listing live (it awaits review) and point to the update site; `docs/marketplace-listing.md` records the listing's support URL, added once the repositories were public; the roadmap's and CLAUDE.md's status cover CI and 1.1.0.
 - `docs/ecj-differences.md`: the ECJ bug wildj's rewrites used to trip wasn't reported to Eclipse: it was a regression in Eclipse 2026-09's compiler (ECJ 3.46.100 and 3.46.200), absent from 3.46.0 and older, and fixed in ECJ 3.47.0. The drafted report is removed.
 - The README and the user guide install the release from its update site, https://jgaltidor.github.io/wildj-ide-updates/, first, with the two trust windows it opens (the site's certificate, then the signing key); building the plugin yourself comes second. `RELEASING.md`'s install check names both windows.
 - The README is written for a public repository: no "Private", the Marketplace listing, and current limits (rewrites are given up near Java 8+ features, records and patterns included).
