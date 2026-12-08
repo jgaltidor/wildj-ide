@@ -3,7 +3,7 @@
 <feature
       id="io.github.jgaltidor.wildj.ide.feature"
       label="wildj: Generalize Types with Wildcards"
-      version="1.1.2.qualifier"
+      version="1.1.3.qualifier"
       provider-name="John Altidor">
    <!-- Eclipse shows the text as written, indentation included: keep its lines unindented. -->
    <description>

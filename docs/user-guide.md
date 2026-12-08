@@ -47,7 +47,7 @@ The update site is the folder
 <wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository
 ```
 
-It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plugins`. The same files are also zipped in `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/io.github.jgaltidor.wildj.ide.site-1.1.2-SNAPSHOT.zip`.
+It contains `artifacts.jar`, `content.jar`, and the folders `features` and `plugins`. The same files are also zipped in `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/io.github.jgaltidor.wildj.ide.site-1.1.3-SNAPSHOT.zip`.
 
 ## 3. Install the plugin into Eclipse
 
