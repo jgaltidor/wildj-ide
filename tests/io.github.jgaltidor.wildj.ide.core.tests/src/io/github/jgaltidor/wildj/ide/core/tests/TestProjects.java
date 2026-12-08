@@ -64,12 +64,23 @@ final class TestProjects {
      */
     static IJavaProject create(String name, String sourceLevel, Map<String, String> files, Path classLibrary,
             List<Path> libraries) throws CoreException {
+        return create(name, sourceLevel, files,
+                JavaCore.newLibraryEntry(new org.eclipse.core.runtime.Path(classLibrary.toString()), null, null),
+                libraries);
+    }
+
+    /**
+     * A new Java project with a {@code src} folder holding {@code files}, the
+     * class library {@code classLibrary} (a JRE container or a jar), and the
+     * jars {@code libraries} before it on its classpath.
+     */
+    static IJavaProject create(String name, String sourceLevel, Map<String, String> files,
+            IClasspathEntry classLibrary, List<Path> libraries) throws CoreException {
         List<IClasspathEntry> classpath = new ArrayList<>();
         for (Path jar : libraries) {
             classpath.add(JavaCore.newLibraryEntry(new org.eclipse.core.runtime.Path(jar.toString()), null, null));
         }
-        classpath.add(JavaCore.newLibraryEntry(new org.eclipse.core.runtime.Path(classLibrary.toString()), null,
-                null));
+        classpath.add(classLibrary);
         return create(name, sourceLevel, files, classpath);
     }
 
