@@ -1,6 +1,7 @@
 package io.github.jgaltidor.wildj.ide.ui;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import org.eclipse.core.resources.IProject;
@@ -47,6 +48,20 @@ final class SelectedElements {
             }
         }
         return elements;
+    }
+
+    /**
+     * The Java projects of {@link #of}'s elements, each once, in the order of
+     * the selection: what "Generalize Types with Wildcards..." analyzes.
+     */
+    static List<IJavaElement> projects(IWorkbenchPart part, ISelection selection) throws JavaModelException {
+        LinkedHashSet<IJavaElement> projects = new LinkedHashSet<>();
+        for (IJavaElement e : of(part, selection)) {
+            if (e.getJavaProject() != null) {
+                projects.add(e.getJavaProject());
+            }
+        }
+        return new ArrayList<>(projects);
     }
 
     /**

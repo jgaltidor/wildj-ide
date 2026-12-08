@@ -2,13 +2,22 @@
 <?eclipse version="3.4"?>
 <plugin>
    <!--
-     The refactoring "Generalize Types with Wildcards", in three places:
+     The refactoring, as two items: "Generalize Types with Wildcards" (the
+     whole project of the selection, or of the Java editor's file) and
+     "Generalize Types in Selection with Wildcards" (the selected elements;
+     in the Java editor, the declaration at the caret, else the member around
+     it). Scope.java tells them apart by the class's initialization data
+     (Class:selection). The first is in three places, the second in the two
+     context menus:
      - the main Refactor menu, next to Infer Generic Type Arguments and
        Generalize Declared Type (JDT's typeGroup3);
      - the Refactor submenu of the context menu of Java elements in views
        (the Package Explorer, the Project Explorer, ...), in the same group;
      - the Java editor's context menu, after its Source and Refactor submenus.
-     And a command, for key bindings and Quick Access.
+     And a command for each, for key bindings and Quick Access.
+
+     In a popupMenus contribution, Eclipse adds the actions in reverse order
+     of declaration: "in Selection" is declared first so that it comes second.
 
      Each place takes the extension point that reaches it (tested by
      RefactoringUiTest): JDT's Refactor menus are built by its action set and
@@ -22,7 +31,13 @@
             id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes"
             categoryId="org.eclipse.jdt.ui.category.refactoring"
             name="Generalize Types with Wildcards"
-            description="Adds or generalizes wildcards (? extends, ? super) in the selected Java elements, where that makes them more reusable without breaking compilation.">
+            description="Adds or generalizes wildcards (? extends, ? super, ?) in the selected Java elements' projects, where that makes them more reusable without breaking compilation.">
+      </command>
+      <command
+            id="io.github.jgaltidor.wildj.ide.ui.generalizeTypesInSelection"
+            categoryId="org.eclipse.jdt.ui.category.refactoring"
+            name="Generalize Types in Selection with Wildcards"
+            description="Adds or generalizes wildcards (? extends, ? super, ?) in the selected Java elements, or the declaration at the Java editor's caret, where that makes them more reusable without breaking compilation.">
       </command>
    </extension>
    <!--
@@ -44,6 +59,25 @@
       <handler
             class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesHandler"
             commandId="io.github.jgaltidor.wildj.ide.ui.generalizeTypes">
+         <enabledWhen>
+            <or>
+               <with variable="activePartId">
+                  <equals value="org.eclipse.jdt.ui.CompilationUnitEditor"/>
+               </with>
+               <with variable="selection">
+                  <and>
+                     <instanceof value="org.eclipse.jface.viewers.IStructuredSelection"/>
+                     <iterate ifEmpty="false">
+                        <reference definitionId="io.github.jgaltidor.wildj.ide.ui.isJavaElement"/>
+                     </iterate>
+                  </and>
+               </with>
+            </or>
+         </enabledWhen>
+      </handler>
+      <handler
+            class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesHandler:selection"
+            commandId="io.github.jgaltidor.wildj.ide.ui.generalizeTypesInSelection">
          <enabledWhen>
             <or>
                <with variable="activePartId">
@@ -113,6 +147,13 @@
             objectClass="org.eclipse.jdt.core.IJavaElement"
             adaptable="true">
          <action
+               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypesInSelection.elementsAction"
+               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate:selection"
+               label="Generalize Types in &amp;Selection with Wildcards..."
+               menubarPath="org.eclipse.jdt.ui.refactoring.menu/typeGroup3"
+               enablesFor="+">
+         </action>
+         <action
                id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.elementsAction"
                class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
                label="Generalize Types with &amp;Wildcards..."
@@ -124,6 +165,12 @@
       <viewerContribution
             id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.editor"
             targetID="#CompilationUnitEditorContext">
+         <action
+               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypesInSelection.editorAction"
+               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate:selection"
+               label="Generalize Types in &amp;Selection with Wildcards..."
+               menubarPath="group.reorganize">
+         </action>
          <action
                id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.editorAction"
                class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"

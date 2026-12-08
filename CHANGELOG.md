@@ -4,6 +4,14 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-08
+
+### Changed
+- Two menu items, for the whole project or the selection. **Generalize Types with Wildcards...** (the main Refactor menu, the Refactor submenu of Java elements' context menus, the Java editor's context menu) generalizes the whole project of the selection, or of the editor's file, with the projects that depend on it. **Generalize Types in Selection with Wildcards...**, new, right after it in the two context menus, generalizes the selected elements and the declarations their values flow to; in the Java editor, the declaration under the caret (1.1.0's feature), else the member around the caret, else the file. In 1.1.0 one item did both: in a view the selection, and in the editor, from the Refactor menu too, the declaration under the caret. Each item has a command for key bindings and Quick Access. The wizard's first page says which: the project, the selection, or the declaration. `RefactoringUiTest` checks both items in each menu.
+
+### Fixed
+- The feature's description (Installation Details, the install wizard) and the command's mention the unbounded `?` too, as the options page does since 1.1.0 (#19); the feature's description, copyright and license no longer show their XML indentation.
+
 ## [1.1.0] - 2026-12-08
 
 Generalizing the declaration under the caret, with wildj 1.1.0, on the same signed update site (`RELEASING.md`).

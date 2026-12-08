@@ -3,20 +3,19 @@
 <feature
       id="io.github.jgaltidor.wildj.ide.feature"
       label="wildj: Generalize Types with Wildcards"
-      version="1.1.0.qualifier"
+      version="1.1.1.qualifier"
       provider-name="John Altidor">
+   <!-- Eclipse shows the text as written, indentation included: keep its lines unindented. -->
    <description>
-      Refactors Java generics by inferring wildcards: adds or generalizes use-site wildcards
-      (? extends, ? super) where that makes declarations more reusable without breaking compilation.
+Refactors Java generics by inferring wildcards: adds or generalizes use-site wildcards (? extends, ? super, ?) where that makes declarations more reusable without breaking compilation.
 
-      Based on the OOPSLA 2014 paper "Refactoring Java Generics by Inferring Wildcards, In Practice"
-      by John Altidor and Yannis Smaragdakis (https://doi.org/10.1145/2660193.2660203).
+Based on the OOPSLA 2014 paper "Refactoring Java Generics by Inferring Wildcards, In Practice" by John Altidor and Yannis Smaragdakis (https://doi.org/10.1145/2660193.2660203).
    </description>
    <copyright>
-      Copyright 2026 John Altidor. Licensed under the Apache License 2.0.
+Copyright 2026 John Altidor. Licensed under the Apache License 2.0.
    </copyright>
    <license url="https://www.apache.org/licenses/LICENSE-2.0">
-      Apache License 2.0
+Apache License 2.0
    </license>
    <requires>
       <import plugin="org.eclipse.jdt.core" version="3.36.0" match="compatible"/>
