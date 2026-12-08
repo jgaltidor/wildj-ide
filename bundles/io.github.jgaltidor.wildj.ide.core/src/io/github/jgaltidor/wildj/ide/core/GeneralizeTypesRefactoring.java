@@ -5,6 +5,8 @@ import java.util.List;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
+import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.ltk.core.refactoring.Change;
@@ -26,14 +28,22 @@ import org.eclipse.ltk.core.refactoring.RefactoringStatus;
  * warnings for compile errors; information if nothing can be generalized
  * (the change is then disabled, so performing it does nothing).
  * {@link #createChange} returns that change.
+ *
+ * <p>An unexpected exception in either check (a bug in the plugin or in
+ * wildj) is logged to Eclipse's error log and becomes a fatal error that
+ * asks to report it, so nothing is changed and Eclipse shows no stack trace.
  */
 public final class GeneralizeTypesRefactoring extends Refactoring {
 
     /** The refactoring's ID in the refactoring history. */
     public static final String ID = "io.github.jgaltidor.wildj.ide.generalizeTypes";
 
+    /** Where to report a failure. */
+    public static final String ISSUES = "https://github.com/jgaltidor/wildj-ide/issues";
+
     private final List<IJavaElement> elements;
     private boolean bodies;
+    private WorkspaceAnalysis.Rewriter rewriter = WorkspaceAnalysis.WILDJ;
     private Selection selection;
     private WorkspaceAnalysis.Result result;
     private Change change;
@@ -63,6 +73,11 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
         this.bodies = bodies;
     }
 
+    /** The analysis to run; wildj's by default. Tests replace it, for example with one that fails. */
+    public void setRewriter(WorkspaceAnalysis.Rewriter rewriter) {
+        this.rewriter = rewriter;
+    }
+
     /** The selection, once {@link #checkInitialConditions} accepted it; else null. */
     public Selection selection() {
         return selection;
@@ -75,19 +90,48 @@ public final class GeneralizeTypesRefactoring extends Refactoring {
 
     @Override
     public RefactoringStatus checkInitialConditions(IProgressMonitor pm) throws CoreException {
-        return checkSelection();
+        try {
+            return checkSelection();
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            return failed(e);
+        }
     }
 
     @Override
     public RefactoringStatus checkFinalConditions(IProgressMonitor pm)
             throws CoreException, OperationCanceledException {
+        try {
+            return analyze(pm);
+        } catch (OperationCanceledException e) {
+            throw e;
+        } catch (RuntimeException | StackOverflowError | LinkageError e) {
+            result = null;
+            change = null;
+            return failed(e);
+        }
+    }
+
+    /**
+     * A fatal error for an unexpected exception, which is logged: nothing is
+     * changed, and the user is asked to report it.
+     */
+    static RefactoringStatus failed(Throwable e) {
+        String what = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
+        Platform.getLog(GeneralizeTypesRefactoring.class).log(
+                Status.error(Changes.NAME + " failed unexpectedly: " + what, e));
+        return RefactoringStatus.createFatalErrorStatus(Changes.NAME + " failed unexpectedly (" + what
+                + "), so nothing was changed. The details are in the Error Log (Window > Show View > Other... > "
+                + "General > Error Log). Please report it, with those details, at " + ISSUES + ".");
+    }
+
+    private RefactoringStatus analyze(IProgressMonitor pm) throws CoreException {
         result = null;
         change = null;
         RefactoringStatus status = checkSelection();
         if (status.hasFatalError()) {
             return status;
         }
-        result = WorkspaceAnalysis.rewrite(selection, bodies, pm);
+        result = WorkspaceAnalysis.rewrite(selection, bodies, pm, rewriter);
         status.merge(Changes.status(result));
         if (status.hasFatalError()) {
             return status;

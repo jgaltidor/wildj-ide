@@ -41,6 +41,39 @@ class GeneralizeTypesRefactoringTest {
 
     private static final String USE_BEFORE = WorkspaceAnalysisTest.COVARIANT_SOURCE.get("p/Use.java");
 
+    /**
+     * An unexpected exception in the analysis becomes a fatal error that asks
+     * to report it, and is logged; no file changes.
+     */
+    @Test
+    void anUnexpectedFailureIsAFatalErrorAndChangesNothing() throws Exception {
+        IJavaProject project = TestProjects.create("refactoring-failure", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
+        IFile use = project.getProject().getFile("src/p/Use.java");
+        GeneralizeTypesRefactoring refactoring = new GeneralizeTypesRefactoring(List.of(project));
+        refactoring.setRewriter((batch, options, progress) -> {
+            throw new IllegalStateException("a bug");
+        });
+        List<org.eclipse.core.runtime.IStatus> logged = new java.util.ArrayList<>();
+        org.eclipse.core.runtime.ILogListener listener = (status, plugin) -> logged.add(status);
+        org.eclipse.core.runtime.Platform.addLogListener(listener);
+        try {
+            PerformRefactoringOperation op = new PerformRefactoringOperation(refactoring,
+                    CheckConditionsOperation.ALL_CONDITIONS);
+            op.run(new NullProgressMonitor());
+
+            RefactoringStatus status = op.getConditionStatus();
+            assertTrue(status.hasFatalError(), status::toString);
+            String message = status.getMessageMatchingSeverity(RefactoringStatus.FATAL);
+            assertTrue(message.contains("failed unexpectedly (IllegalStateException: a bug)"), message);
+            assertTrue(message.contains(GeneralizeTypesRefactoring.ISSUES), message);
+            assertEquals(USE_BEFORE, text(use));
+            assertTrue(logged.stream().anyMatch(l -> l.getException() instanceof IllegalStateException),
+                    logged::toString);
+        } finally {
+            org.eclipse.core.runtime.Platform.removeLogListener(listener);
+        }
+    }
+
     @Test
     void performingAndUndoingChangesTheFilesAndBack() throws Exception {
         IJavaProject project = TestProjects.create("refactoring-undo", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
