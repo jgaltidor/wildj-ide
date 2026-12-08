@@ -11,7 +11,7 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.handlers.HandlerUtil;
 
 /**
- * The commands "Generalize Types with Wildcards" and "Generalize Types in
+ * The commands "Generalize Types in Project with Wildcards" and "Generalize Types in
  * Selection with Wildcards" (for key bindings and Quick Access): open the
  * refactoring's wizard on the current selection, in a view or in a Java
  * editor, in the {@link Scope} that {@code plugin.xml} names.

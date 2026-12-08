@@ -2,18 +2,18 @@
 <?eclipse version="3.4"?>
 <plugin>
    <!--
-     The refactoring, as two items: "Generalize Types with Wildcards" (the
-     whole project of the selection, or of the Java editor's file) and
-     "Generalize Types in Selection with Wildcards" (the selected elements;
-     in the Java editor, the declaration at the caret, else the member around
-     it). Scope.java tells them apart by the class's initialization data
-     (Class:selection). The first is in three places, the second in the two
-     context menus:
+     The refactoring, as two items: "Generalize Types in Project with
+     Wildcards" (the whole project of the selection, or of the Java editor's
+     file) and "Generalize Types in Selection with Wildcards" (the selected
+     elements; in the Java editor, the declaration at the caret, else the
+     member around it). Scope.java tells them apart by the class's
+     initialization data (Class:selection). The first is in three places, the
+     second in the two context menus:
      - the main Refactor menu, next to Infer Generic Type Arguments and
        Generalize Declared Type (JDT's typeGroup3);
      - the Refactor submenu of the context menu of Java elements in views
        (the Package Explorer, the Project Explorer, ...), in the same group;
-     - the Java editor's context menu, after its Source and Refactor submenus.
+     - the Java editor's Refactor submenu, through EditorRefactorMenu.
      And a command for each, for key bindings and Quick Access.
 
      In a popupMenus contribution, Eclipse adds the actions in reverse order
@@ -23,14 +23,15 @@
      RefactoringUiTest): JDT's Refactor menus are built by its action set and
      its action groups, which org.eclipse.ui.menus contributions don't reach,
      so they take the older actionSets and popupMenus. In the Java editor,
-     JDT empties and refills its Refactor submenu each time it opens, so
-     nothing can be added there.
+     JDT empties and refills its Refactor submenu each time it opens, so no
+     extension point reaches it: EditorRefactorMenu, a dynamic item in the
+     editor's context menu, adds the items after each refill.
    -->
    <extension point="org.eclipse.ui.commands">
       <command
             id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes"
             categoryId="org.eclipse.jdt.ui.category.refactoring"
-            name="Generalize Types with Wildcards"
+            name="Generalize Types in Project with Wildcards"
             description="Adds or generalizes wildcards (? extends, ? super, ?) in the selected Java elements' projects, where that makes them more reusable without breaking compilation.">
       </command>
       <command
@@ -124,7 +125,7 @@
          <action
                id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.menuAction"
                class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
-               label="Generalize Types with &amp;Wildcards..."
+               label="Generalize Types in &amp;Project with Wildcards..."
                menubarPath="org.eclipse.jdt.ui.refactoring.menu/typeGroup3">
          </action>
       </actionSet>
@@ -156,27 +157,19 @@
          <action
                id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.elementsAction"
                class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
-               label="Generalize Types with &amp;Wildcards..."
+               label="Generalize Types in &amp;Project with Wildcards..."
                menubarPath="org.eclipse.jdt.ui.refactoring.menu/typeGroup3"
                enablesFor="+">
          </action>
       </objectContribution>
-      <!-- The Java editor's context menu: the group of its Source and Refactor submenus. -->
-      <viewerContribution
-            id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.editor"
-            targetID="#CompilationUnitEditorContext">
-         <action
-               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypesInSelection.editorAction"
-               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate:selection"
-               label="Generalize Types in &amp;Selection with Wildcards..."
-               menubarPath="group.reorganize">
-         </action>
-         <action
-               id="io.github.jgaltidor.wildj.ide.ui.generalizeTypes.editorAction"
-               class="io.github.jgaltidor.wildj.ide.ui.GeneralizeTypesActionDelegate"
-               label="Generalize Types with &amp;Wildcards..."
-               menubarPath="group.reorganize">
-         </action>
-      </viewerContribution>
+   </extension>
+   <!-- The Java editor's Refactor submenu: EditorRefactorMenu puts the items there (see above). -->
+   <extension point="org.eclipse.ui.menus">
+      <menuContribution locationURI="popup:#CompilationUnitEditorContext?after=additions">
+         <dynamic
+               id="io.github.jgaltidor.wildj.ide.ui.editorRefactorMenu"
+               class="io.github.jgaltidor.wildj.ide.ui.EditorRefactorMenu">
+         </dynamic>
+      </menuContribution>
    </extension>
 </plugin>

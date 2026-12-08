@@ -64,7 +64,7 @@ import org.junit.jupiter.api.Test;
  */
 class RefactoringUiTest {
 
-    private static final String LABEL = "Generalize Types with Wildcards...";
+    private static final String LABEL = "Generalize Types in Project with Wildcards...";
     private static final String SELECTION_LABEL = "Generalize Types in Selection with Wildcards...";
     private static final String TITLE = "Generalize Types with Wildcards";
 
@@ -130,8 +130,8 @@ class RefactoringUiTest {
     }
 
     /**
-     * With a method selected in the Package Explorer, "Generalize Types with
-     * Wildcards..." changes the whole project (both methods), and "...in
+     * With a method selected in the Package Explorer, "Generalize Types in
+     * Project with Wildcards..." changes the whole project (both methods), and "...in
      * Selection..." that method alone.
      */
     @Test
@@ -171,12 +171,14 @@ class RefactoringUiTest {
     }
 
     /**
-     * From the Java editor's context menu, with the caret in {@code second}:
-     * "Generalize Types with Wildcards..." changes the whole project, both
-     * methods, as the main Refactor menu does.
+     * From the Java editor's Refactor submenu, with the caret in {@code second}:
+     * "Generalize Types in Project with Wildcards..." changes the whole project,
+     * both methods, as the main Refactor menu does. Both items are in that
+     * submenu, where the Package Explorer has them, and not in the context
+     * menu itself.
      */
     @Test
-    void theEditorsContextMenuGeneralizesTheProject() throws Exception {
+    void theEditorsRefactorSubmenuGeneralizesTheProject() throws Exception {
         IFile use = project.getProject().getFile("src/p/Use.java");
         ITextEditor editor = (ITextEditor) IDE.openEditor(page, use, JavaUI.ID_CU_EDITOR);
         editor.selectAndReveal(USE.indexOf("second"), 0);
@@ -184,11 +186,13 @@ class RefactoringUiTest {
         ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
 
         Menu context = show(viewer.getTextWidget().getMenu());
-        List<String> labels = labels(context);
-        assertEquals(labels.indexOf(LABEL) + 1, labels.indexOf(SELECTION_LABEL), labels::toString);
+        assertTrue(!labels(context).contains(LABEL) && !labels(context).contains(SELECTION_LABEL),
+                labels(context)::toString);
+        Menu refactor = show(find(context, "Refactor").getMenu());
+        assertNextTo(refactor, true);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         whenWizardOpens(failure, wizard -> press(wizard, "OK"));
-        find(context, LABEL).notifyListeners(SWT.Selection, new Event());
+        find(refactor, LABEL).notifyListeners(SWT.Selection, new Event());
         processEvents();
 
         if (failure.get() != null) {
@@ -212,8 +216,7 @@ class RefactoringUiTest {
         processEvents();
         ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
 
-        // In the context menu itself: JDT refills the editor's Refactor submenu each time it opens.
-        MenuItem item = find(show(viewer.getTextWidget().getMenu()), SELECTION_LABEL);
+        MenuItem item = find(editorRefactorMenu(viewer), SELECTION_LABEL);
         List<String> preview = new ArrayList<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         whenWizardOpens(failure, wizard -> {
@@ -260,7 +263,7 @@ class RefactoringUiTest {
             processEvents();
             ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
 
-            MenuItem item = find(show(viewer.getTextWidget().getMenu()), SELECTION_LABEL);
+            MenuItem item = find(editorRefactorMenu(viewer), SELECTION_LABEL);
             List<String> firstPage = new ArrayList<>();
             AtomicReference<Throwable> failure = new AtomicReference<>();
             whenWizardOpens(failure, wizard -> {
@@ -534,6 +537,30 @@ class RefactoringUiTest {
         assertTrue(texts.stream().anyMatch(t -> t.startsWith("Broken.java:4: ")), texts::toString);
         assertTrue(preview.stream().anyMatch(t -> t.contains("Use.java")), preview::toString);
         assertTrue(text(project.getProject().getFile("src/p/Use.java")).contains("Source<? extends Integer> s"));
+    }
+
+    /**
+     * In a Java file outside the build path, JDT's context menu has no
+     * Refactor submenu: both items are in the context menu itself, the
+     * project's first.
+     */
+    @Test
+    void outsideTheBuildPathTheItemsAreInTheContextMenu() throws Exception {
+        IFile loose = project.getProject().getFile("Loose.java");
+        loose.create(new ByteArrayInputStream("public class Loose {}\n".getBytes(StandardCharsets.UTF_8)), true, null);
+        ITextEditor editor = (ITextEditor) IDE.openEditor(page, loose, JavaUI.ID_CU_EDITOR);
+        processEvents();
+        ITextViewer viewer = (ITextViewer) editor.getAdapter(ITextOperationTarget.class);
+
+        List<String> labels = labels(show(viewer.getTextWidget().getMenu()));
+        assertTrue(!labels.contains("Refactor"), labels::toString);
+        assertTrue(labels.contains(LABEL), labels::toString);
+        assertEquals(labels.indexOf(LABEL) + 1, labels.indexOf(SELECTION_LABEL), labels::toString);
+    }
+
+    /** The Java editor's Refactor submenu, opened from its context menu as when the user clicks them. */
+    private static Menu editorRefactorMenu(ITextViewer viewer) {
+        return show(find(show(viewer.getTextWidget().getMenu()), "Refactor").getMenu());
     }
 
     private void runFromPackageExplorer() throws Exception {

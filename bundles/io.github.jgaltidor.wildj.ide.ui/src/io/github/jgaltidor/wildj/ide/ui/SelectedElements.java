@@ -52,7 +52,7 @@ final class SelectedElements {
 
     /**
      * The Java projects of {@link #of}'s elements, each once, in the order of
-     * the selection: what "Generalize Types with Wildcards..." analyzes.
+     * the selection: what "Generalize Types in Project with Wildcards..." analyzes.
      */
     static List<IJavaElement> projects(IWorkbenchPart part, ISelection selection) throws JavaModelException {
         LinkedHashSet<IJavaElement> projects = new LinkedHashSet<>();

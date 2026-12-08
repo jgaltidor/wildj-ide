@@ -17,9 +17,9 @@ import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.IWorkbenchWindowActionDelegate;
 
 /**
- * "Generalize Types with Wildcards" in menus: the main Refactor menu (an
+ * "Generalize Types in Project with Wildcards" in menus: the main Refactor menu (an
  * action set), the Refactor submenu of Java elements' context menus, and the
- * Java editor's context menu ({@code plugin.xml} says why these take the
+ * Java editor (through {@link EditorRefactorMenu}) ({@code plugin.xml} says why these take the
  * older extension points); also "Generalize Types in Selection with
  * Wildcards" in the context menus. Opens the wizard on the selection of the
  * part the menu belongs to, in the {@link Scope} that {@code plugin.xml}
