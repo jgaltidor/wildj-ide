@@ -1,6 +1,6 @@
 # wildj-ide
 
-IDE plugins that refactor Java generics by inferring wildcards: they add or generalize use-site wildcards (`? extends`, `? super`, `?`) where that makes declarations more reusable without breaking compilation. They are built on [`wildj`](https://github.com/jgaltidor/wildj), which reimplements the analysis of [VarJ](https://github.com/jgaltidor/VarJ), the OOPSLA 2014 paper's tool, on Eclipse JDT. The plugin is on the [Eclipse Marketplace](https://marketplace.eclipse.org/content/wildj).
+IDE plugins that refactor Java generics by inferring wildcards: they add or generalize use-site wildcards (`? extends`, `? super`, `?`) where that makes declarations more reusable without breaking compilation. They are built on [`wildj`](https://github.com/jgaltidor/wildj), which reimplements the analysis of [VarJ](https://github.com/jgaltidor/VarJ), the OOPSLA 2014 paper's tool, on Eclipse JDT. Install it from its signed update site (below); its Eclipse Marketplace listing is awaiting review.
 
 First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, from one repository. **Java versions.** The first version refactors the features of **Java 7 and older** (generics, wildcards, varargs), which is what wildj and VarJ handle well, in projects at any source level up to Java 11. For code that uses Java 8+ features (lambdas, method references, `var`), wildj gives up rewrites rather than risk breaking compilation; better support comes later.
 
@@ -9,7 +9,7 @@ First an Eclipse plugin, then VS Code through the Eclipse JDT Language Server, f
 - [`docs/roadmap.md`](docs/roadmap.md): the plan, its phases and decisions.
 - [`RELEASING.md`](RELEASING.md): how a release is built, signed and published to the update site.
 
-Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. It has been checked on the paper's five libraries and on three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT): the same edits as wildj's command line, and no new build errors in Eclipse after applying them. Version 1.0.0 is released on a signed update site (below) and listed on the Eclipse Marketplace. Next: 1.1.0 (generalizing the declaration under the caret, done on `main`), then VS Code (see the roadmap).
+Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildcards...** on a Java project, package, file, type or member (also in the Java editor's context menu) previews each edit with its reason, applies them as one undoable change, and analyzes the workspace projects that depend on the selection too. It has been checked on the paper's five libraries and on three Java 8+ libraries (Guava 33, Commons Collections 4, JGraphT): the same edits as wildj's command line, and no new build errors in Eclipse after applying them. Version 1.0.0 is released on a signed update site (below), and submitted to the Eclipse Marketplace (awaiting review). Next: 1.1.0 (generalizing the declaration under the caret, done on `main`), then VS Code (see the roadmap).
 
 ## Install
 
