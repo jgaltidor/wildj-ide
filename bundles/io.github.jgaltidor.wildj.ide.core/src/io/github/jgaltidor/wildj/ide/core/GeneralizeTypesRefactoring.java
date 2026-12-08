@@ -22,8 +22,9 @@ import org.eclipse.ltk.core.refactoring.RefactoringStatus;
  * {@link #checkFinalConditions} checks it again (it may have changed while
  * the wizard was open, or since a history entry was recorded), runs the
  * analysis ({@link WorkspaceAnalysis}) and creates the change
- * ({@link Changes}): a fatal error if nothing can be generalized or if a file
- * changed while it was analyzed; warnings for compile errors.
+ * ({@link Changes}): a fatal error if a file changed while it was analyzed;
+ * warnings for compile errors; information if nothing can be generalized
+ * (the change is then disabled, so performing it does nothing).
  * {@link #createChange} returns that change.
  */
 public final class GeneralizeTypesRefactoring extends Refactoring {

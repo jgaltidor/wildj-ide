@@ -25,6 +25,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ### Changed
 - Bundle and feature versions end in the build's time (`yyyyMMddHHmmss`, UTC) instead of the last commit's, so every build installs as an update, also after switching branches or with uncommitted changes (which got a fixed 1980 qualifier).
+- Nothing to generalize is no longer a fatal error: the refactoring reports it as information (after **Preview >**, with **Continue** to a preview that changes no source code), and **OK** does nothing and adds nothing to undo or the refactoring history.
 - wildj's nested-inference rule keeps the return of a generic method called inside a generic call, which removes the only known rewrite Eclipse's compiler rejects: on VarJ's `unittests` the plugin gives up nothing. The ECJ check stays as a safety net; `EcjCheckTest` adds the old edits through a `Rewriter`.
 - "Count Wildcard Rewrites" also analyzes the projects that depend on the selected one.
 
