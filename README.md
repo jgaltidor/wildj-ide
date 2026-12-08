@@ -14,25 +14,29 @@ Status: the Eclipse refactoring works: **Refactor > Generalize Types with Wildca
 
 This builds the plugin, installs it into Eclipse and runs it on a Java project. [`docs/user-guide.md`](docs/user-guide.md) has the same steps in more detail, with a sample project and what to expect at each step.
 
-**You need:** Eclipse 2026-09 (4.41) or later, with the Java tools (for example the "Eclipse IDE for Java Developers" package); JDK 21 and Maven 3.9 or later; and a clone of [`wildj`](https://github.com/jgaltidor/wildj) next to this one (`../wildj`).
+**You need:** Eclipse 2026-09 (4.41) or later, with the Java tools (for example the "Eclipse IDE for Java Developers" package); JDK 21 and Maven 3.9 or later; and a clone of [`wildj`](https://github.com/jgaltidor/wildj) next to this one.
+
+In the paths below, `<wildj-ide>` is your clone of this repository (for example `~/repos/wildj-ide`) and `<wildj>` is your clone of wildj, in the same parent folder (`~/repos/wildj`).
 
 ### 1. Build the update site
 
 ```
-cd ../wildj && ./gradlew publishToMavenLocal && cd -
+cd <wildj>
+./gradlew publishToMavenLocal
+cd <wildj-ide>
 mvn verify
 ```
 
 The first `mvn verify` downloads Eclipse's bundles and takes a few minutes. Its UI tests open an Eclipse window for a few seconds: leave it alone until it closes. The build ends with `BUILD SUCCESS` and writes the update site, the folder Eclipse installs from:
 
 ```
-releng/io.github.jgaltidor.wildj.ide.site/target/repository
+<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository
 ```
 
 ### 2. Install the plugin into Eclipse
 
 1. In Eclipse, choose **Help > Install New Software...**.
-2. Next to **Work with:**, click **Add...**. In the **Add Repository** dialog, click **Local...** and select the `repository` folder from step 1 (the one that contains `content.jar`; select the folder itself, without opening it). Type `wildj (local build)` in **Name** and click **Add**.
+2. Next to **Work with:**, click **Add...**. In the **Add Repository** dialog, click **Local...** and select the update site folder from step 1, `<wildj-ide>/releng/io.github.jgaltidor.wildj.ide.site/target/repository` (the one that contains `content.jar`; select the folder itself, without opening it). On macOS, **Cmd+Shift+G** in the folder chooser lets you paste the path. Type `wildj (local build)` in **Name** and click **Add**.
 3. Check the category **wildj** (the feature **wildj: Generalize Types with Wildcards**), and click **Next**, then **Next** again.
 4. Select **I accept the terms of the license agreement** and click **Finish**.
 5. When Eclipse asks whether to trust the unsigned content (this local build isn't signed), click **Select All**, then **Trust Selected**.
@@ -42,7 +46,7 @@ releng/io.github.jgaltidor.wildj.ide.site/target/repository
 
 ### 3. Run the refactoring
 
-1. Open a Java project, for example the sample: **File > Import... > Maven > Existing Maven Projects**, click **Next**, then **Browse...** and select [`examples/sample-project`](examples/sample-project), and click **Finish**.
+1. Open a Java project, for example the sample: **File > Import... > Maven > Existing Maven Projects**, click **Next**, then **Browse...** and select the folder `<wildj-ide>/examples/sample-project` ([`examples/sample-project`](examples/sample-project) in this repository), and click **Finish**.
 2. In the **Package Explorer**, right-click the project (or a package, file, type or member) and choose **Refactor > Generalize Types with Wildcards...**. In the Java editor, right-click inside a member and choose **Generalize Types with Wildcards...** (in the context menu itself, not its **Refactor** submenu).
 3. The **Generalize Types with Wildcards** window opens. Leave **Analyze method bodies** unchecked to infer from signatures only, or check it to also infer from how method bodies use their variables. Click **Preview >**.
 4. The preview lists each edit with its reason, for example `Source<Animal> -> Source<? extends Animal>: zoo.Source's T is covariant.` Click an edit to see it in **Original Source** and **Refactored Source**; uncheck one to leave it out.
