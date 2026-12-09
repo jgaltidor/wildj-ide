@@ -4,6 +4,11 @@ The text for the listing at https://marketplace.eclipse.org/ ("Add Content" afte
 
 **Status:** submitted 2026-12-08 as https://marketplace.eclipse.org/content/wildj (name `wildj`: the form asks for product names only, no taglines); live since 2026-12-09 (its page and the Marketplace's search API show it without signing in, with the three screenshots). The support URL below was left out until the repositories were public, and added 2026-12-08 (the form has a Support URL field but no source code field, so it's the repository's page; saving the edit resubmits the listing for moderation). The Solution URL is the update site's page.
 
+**Install checks from the Marketplace** (in a fresh Eclipse IDE for Java Developers, which includes the Marketplace Client, and a new workspace, with no wildj installed from the update site; **Help > Eclipse Marketplace...**, `wildj` in **Find** on the **Search** tab, **Install** on its result, the two trust windows (**Trust Authorities** for github.io, then **Trust Artifacts** with the key), restart, then **Refactor > Generalize Types in Project with Wildcards...** on a Java project):
+
+- Eclipse 2026-12 R (4.42), the newest supported: installs and works (2026-12-09, 1.1.2).
+- Eclipse 2023-12 R (4.30), the oldest supported: not yet checked from the Marketplace (the update-site install was checked 2026-12-08).
+
 **Name:** wildj: Generalize Types with Wildcards
 
 **Short description (teaser):** A refactoring that generalizes your Java generics with wildcards (`? extends`, `? super` and `?`) where that makes methods more reusable, without breaking compilation.
