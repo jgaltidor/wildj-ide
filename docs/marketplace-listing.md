@@ -4,6 +4,13 @@ The text for the listing at https://marketplace.eclipse.org/ ("Add Content" afte
 
 **Status:** submitted 2026-12-08 as https://marketplace.eclipse.org/content/wildj (name `wildj`: the form asks for product names only, no taglines); live since 2026-12-09 (its page and the Marketplace's search API show it without signing in, with the three screenshots). The support URL below was left out until the repositories were public, and added 2026-12-08 (the form has a Support URL field but no source code field, so it's the repository's page; saving the edit resubmits the listing for moderation). The Solution URL is the update site's page.
 
+**Install checks from the Marketplace** (in a fresh Eclipse IDE for Java Developers, which includes the Marketplace Client, and a new workspace, with no wildj installed from the update site; **Help > Eclipse Marketplace...**, `wildj` in **Find** on the **Search** tab, **Install** on its result, the two trust windows (**Trust Authorities** for github.io, then **Trust Artifacts** with the key), restart, then **Refactor > Generalize Types in Project with Wildcards...** on a Java project):
+
+- Eclipse 2026-12 R (4.42), the newest supported: installs and works (2026-12-09, 1.1.2).
+- Eclipse 2023-12 R (4.30), the oldest supported: installs and works (2026-12-09, 1.1.2). Two messages on the way, neither wildj's problem:
+  - Opening the Marketplace window failed with "MarketplaceDiscoveryStrategy failed with an error ... An invalid XML character (Unicode: 0xdea8) was found in the CDATA section", from `https://marketplace.eclipse.org/featured/api/p`. The **Featured** feed had another listing (OSGi.fx) whose description has emoji (0xdea8 is the second half of 🚨, U+1F6A8), which 2023-12's Marketplace Client can't parse; 2026-12's can. wildj's listing has none, and **Search** still finds it. It lasts while such a listing is featured; only the Eclipse Foundation or that listing can fix it.
+  - The license page said "There are no licenses to review": that Eclipse already had wildj's license (Apache 2.0, in the feature and the site's metadata) accepted, from the update-site install of 2026-12-08. p2 doesn't ask again for a license it has recorded as accepted.
+
 **Name:** wildj: Generalize Types with Wildcards
 
 **Short description (teaser):** A refactoring that generalizes your Java generics with wildcards (`? extends`, `? super` and `?`) where that makes methods more reusable, without breaking compilation.
