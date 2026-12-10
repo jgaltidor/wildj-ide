@@ -1,0 +1,106 @@
+{
+  "name": "wildj",
+  "displayName": "wildj: Generalize Types with Wildcards",
+  "description": "Adds or generalizes use-site wildcards (? extends, ? super, ?) in Java code, where that makes it more reusable without breaking compilation, with a preview of every edit.",
+  "version": "1.1.3",
+  "publisher": "jgaltidor",
+  "license": "Apache-2.0",
+  "author": "John Altidor",
+  "homepage": "https://github.com/jgaltidor/wildj-ide",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jgaltidor/wildj-ide.git",
+    "directory": "vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/jgaltidor/wildj-ide/issues"
+  },
+  "keywords": ["java", "generics", "wildcards", "refactoring", "variance"],
+  "categories": ["Programming Languages", "Other"],
+  "engines": {
+    "vscode": "^1.88.0"
+  },
+  "extensionDependencies": [
+    "redhat.java"
+  ],
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "javaExtensions": [
+      "./server/io.github.jgaltidor.wildj.jar",
+      "./server/io.github.jgaltidor.wildj.ide.core.jar",
+      "./server/io.github.jgaltidor.wildj.ide.jdtls.jar"
+    ],
+    "commands": [
+      {
+        "command": "wildj.generalizeTypesInProject",
+        "title": "Generalize Types in Project with Wildcards",
+        "category": "wildj"
+      },
+      {
+        "command": "wildj.generalizeTypesInSelection",
+        "title": "Generalize Types in Selection with Wildcards",
+        "category": "wildj"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "wildj.generalizeTypesInProject",
+          "when": "editorLangId == java",
+          "group": "1_modification@90"
+        },
+        {
+          "command": "wildj.generalizeTypesInSelection",
+          "when": "editorLangId == java",
+          "group": "1_modification@91"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "wildj.generalizeTypesInProject",
+          "when": "resourceLangId == java || explorerResourceIsFolder",
+          "group": "7_modification@90"
+        },
+        {
+          "command": "wildj.generalizeTypesInSelection",
+          "when": "resourceLangId == java || explorerResourceIsFolder",
+          "group": "7_modification@91"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "wildj.generalizeTypesInProject",
+          "when": "editorLangId == java"
+        },
+        {
+          "command": "wildj.generalizeTypesInSelection",
+          "when": "editorLangId == java"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "wildj",
+      "properties": {
+        "wildj.analyzeMethodBodies": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Also analyze method bodies (wildj's `--bodies`): finds more declarations to generalize, such as parameters whose methods only read from them, and takes longer."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "copy-server": "node scripts/copy-server.mjs",
+    "compile": "tsc -p .",
+    "watch": "tsc -watch -p .",
+    "test": "npm run compile && node --test out/test/unit/",
+    "test:e2e": "npm run compile && node out/test/e2e/runTest.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.88.0",
+    "@vscode/test-electron": "^3.1.0",
+    "typescript": "~5.9.3"
+  }
+}

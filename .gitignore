@@ -9,9 +9,13 @@ target/
 bin/
 .vscode/
 
-# VS Code extension (later)
+# VS Code extension (vscode/): its dependencies, the compiled code, the bundles
+# copied from the Maven build, the VS Code downloaded by its end-to-end test
 node_modules/
 *.vsix
+vscode/out/
+vscode/server/
+vscode/.vscode-test/
 
 # macOS
 .DS_Store
