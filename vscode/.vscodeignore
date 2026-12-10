@@ -1,0 +1,12 @@
+# What the .vsix leaves out: it holds package.json, README.md, LICENSE,
+# CHANGELOG.md, out/ (the compiled extension, without its tests) and server/
+# (the bundles). The extension has no runtime dependencies.
+src/**
+scripts/**
+out/test/**
+**/*.map
+.vscode-test/**
+node_modules/**
+tsconfig.json
+package-lock.json
+*.vsix

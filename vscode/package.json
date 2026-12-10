@@ -15,8 +15,17 @@
   "bugs": {
     "url": "https://github.com/jgaltidor/wildj-ide/issues"
   },
-  "keywords": ["java", "generics", "wildcards", "refactoring", "variance"],
-  "categories": ["Programming Languages", "Other"],
+  "keywords": [
+    "java",
+    "generics",
+    "wildcards",
+    "refactoring",
+    "variance"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
   "engines": {
     "vscode": "^1.88.0"
   },
@@ -91,16 +100,19 @@
     }
   },
   "scripts": {
+    "vscode:prepublish": "npm run copy-server && npm run compile",
     "copy-server": "node scripts/copy-server.mjs",
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
     "test": "npm run compile && node --test out/test/unit/",
-    "test:e2e": "npm run compile && node out/test/e2e/runTest.js"
+    "test:e2e": "npm run compile && node out/test/e2e/runTest.js",
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
     "@types/vscode": "~1.88.0",
     "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "~5.9.3"
   }
 }

@@ -40,6 +40,14 @@ function wildj() {
     return jar;
 }
 
+// The extension and the Eclipse plugin are released together, with the same version.
+const pom = readFileSync(join(repo, 'pom.xml'), 'utf8');
+const mavenVersion = /<artifactId>wildj-ide-parent<\/artifactId>\s*<version>([^<]+)<\/version>/.exec(pom)?.[1];
+const extensionVersion = JSON.parse(readFileSync(join(vscodeDir, 'package.json'), 'utf8')).version;
+if (mavenVersion?.replace(/-SNAPSHOT$/, '') !== extensionVersion) {
+    throw new Error(`package.json's version (${extensionVersion}) isn't the Maven build's (${mavenVersion}) without -SNAPSHOT`);
+}
+
 const jars = {
     'io.github.jgaltidor.wildj.jar': wildj(),
     'io.github.jgaltidor.wildj.ide.core.jar': built('io.github.jgaltidor.wildj.ide.core'),
