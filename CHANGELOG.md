@@ -4,6 +4,10 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-10
+
+The first version for VS Code, as a `.vsix` for the VS Code Marketplace and Open VSX. **No change for Eclipse:** the feature's bundles are the same as 1.1.2's, so the Eclipse update site and the Eclipse Marketplace listing stay at 1.1.2 (`RELEASING.md`, "Which parts a release publishes").
+
 ### Added
 - The jdt.ls bundle (`io.github.jgaltidor.wildj.ide.jdtls`), the Java side of the coming VS Code extension (Phase 6a): it adds the command `wildj.generalizeTypes` to the Eclipse JDT Language Server, which analyzes a selection (files, packages, source folders, a project, or the declaration at a cursor) as Eclipse does and returns wildj's edits as an LSP `WorkspaceEdit`, one change annotation per edit with its explanation, and the hash of each file's analyzed text. Built and tested against jdt.ls 1.61.0 (`jdtls.target`). Not in the Eclipse feature.
 - The VS Code extension (`vscode/`, Phase 6b): **Generalize Types in Project with Wildcards** and **Generalize Types in Selection with Wildcards** in the Java editor's and the Explorer's context menus and the Command Palette, for VS Code with `redhat.java`. It ships the jdt.ls bundle with `core` and wildj (`javaExtensions`), runs the analysis in the Java language server, and shows the edits in VS Code's Refactor Preview, each labeled with wildj's explanation; a file changed after the analysis is refused; compile errors ask before the preview; the setting `wildj.analyzeMethodBodies` analyzes method bodies. Unit tests, and an end-to-end test in VS Code with `redhat.java` 1.58.0 on the sample project. Not published yet: CI packages a `.vsix` (artifact **vsix**), or `npm run package` in `vscode/`; `docs/vscode-guide.md` installs and uses it step by step (Phase 6c).

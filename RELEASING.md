@@ -7,6 +7,10 @@ How a version of the plugin reaches users: a PGP-signed p2 update site, served b
 - **A signing key.** `gpg --quick-generate-key "John Altidor <email>" ed25519 sign 3y` (the email is public: it is in every signed release). `gpg --list-secret-keys --keyid-format long` shows its ID. Back up the key (`gpg --export-secret-keys --armor ID`) somewhere safe: a later release signed with another key makes Eclipse ask users to trust the new one.
 - **The site repository**, public, with a `gh-pages` branch and GitHub Pages serving it (Settings > Pages > Deploy from a branch > `gh-pages`, `/ (root)`).
 
+## Which parts a release publishes
+
+The repository has one version for the Eclipse plugin and the VS Code extension (decided 2026-12-10), but a release publishes only the parts that changed for their users. If the Eclipse feature's bundles (`core`, `ui`, wildj) are the same as the last released version's, the update site and the Eclipse Marketplace listing stay at that version: skip steps 4 to 6 below, and say so in the CHANGELOG's entry. 1.2.0 was the first such release: VS Code only, with Eclipse at 1.1.2. If only Eclipse changed, skip the VS Code steps. Step 7's tag marks the release's code either way.
+
 ## Each release
 
 1. **Versions.** wildj's `build.gradle` (`version`), and the plugin's with `mvn org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version -DnewVersion=X.Y.Z-SNAPSHOT`, then the `Require-Bundle` ranges between the bundles and the wildj version in the three `.target` files, and `vscode/package.json`'s `version` (X.Y.Z, without `-SNAPSHOT`: `npm run copy-server` refuses a mismatch). Move each repository's `[Unreleased]` CHANGELOG entries under `[X.Y.Z] - date`.
@@ -19,4 +23,6 @@ How a version of the plugin reaches users: a PGP-signed p2 update site, served b
 
 ## The VS Code extension
 
-Not published yet: publishing to the VS Code Marketplace and Open VSX is for later, the user's decision (roadmap, Phase 6). Until then, each CI run of the **test** workflow uploads the `.vsix` as the artifact **vsix**; or build it locally: `mvn package`, then `npm ci` and `npm run package` in `vscode/` ([`docs/vscode-guide.md`](docs/vscode-guide.md), step 2). Before a release with the extension: `npm test` and `npm run test:e2e` in `vscode/`, then install the `.vsix` into a clean VS Code and run both commands on `examples/sample-project`.
+Not published yet: publishing to the VS Code Marketplace and Open VSX is for later, the user's decision (roadmap, Phase 6). Until then, each CI run of the **test** workflow uploads the `.vsix` as the artifact **vsix**; or build it locally: `mvn package`, then `npm ci` and `npm run package` in `vscode/` ([`docs/vscode-guide.md`](docs/vscode-guide.md), step 2). Before a release with the extension: `npm test` and `npm run test:e2e` in `vscode/`, then install the `.vsix` into a clean VS Code and run both commands on `examples/sample-project` ([`docs/vscode-guide.md`](docs/vscode-guide.md), steps 3 to 6).
+
+Publishing, once decided: `vsce publish --packagePath wildj-X.Y.Z.vsix` with a VS Code Marketplace token for the publisher `jgaltidor` (`package.json`'s `publisher`), and `ovsx publish wildj-X.Y.Z.vsix` with an Open VSX token. Publish the `.vsix` that was tested, not a rebuild. A published version can't be replaced: a fix is a new version.
