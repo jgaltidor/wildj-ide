@@ -104,7 +104,7 @@
     "copy-server": "node scripts/copy-server.mjs",
     "compile": "tsc -p .",
     "watch": "tsc -watch -p .",
-    "test": "npm run compile && node --test out/test/unit/",
+    "test": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
     "test:e2e": "npm run compile && node out/test/e2e/runTest.js",
     "package": "vsce package"
   },
