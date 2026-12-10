@@ -9,7 +9,7 @@ How a version of the plugin reaches users: a PGP-signed p2 update site, served b
 
 ## Each release
 
-1. **Versions.** wildj's `build.gradle` (`version`), and the plugin's with `mvn org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version -DnewVersion=X.Y.Z-SNAPSHOT`, then the `Require-Bundle` ranges between the bundles and the wildj version in both `.target` files. Move each repository's `[Unreleased]` CHANGELOG entries under `[X.Y.Z] - date`.
+1. **Versions.** wildj's `build.gradle` (`version`), and the plugin's with `mvn org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version -DnewVersion=X.Y.Z-SNAPSHOT`, then the `Require-Bundle` ranges between the bundles and the wildj version in the three `.target` files. Move each repository's `[Unreleased]` CHANGELOG entries under `[X.Y.Z] - date`.
 2. **wildj:** `./gradlew build libraryTest` (with `JDK7_RT` and `JDK8_HOME`), then `./gradlew publishToMavenLocal`.
 3. **The plugin:** `mvn clean verify` and `mvn clean verify -Peclipse-2023-12`, each also with `-Plibraries`.
 4. **The signed site:** `mvn clean verify -Psign -Dgpg.keyname=<key ID>`. gpg asks for the passphrase. `unzip -p releng/io.github.jgaltidor.wildj.ide.site/target/repository/artifacts.jar artifacts.xml | grep -c pgp.signatures` should count every bundle and the feature.

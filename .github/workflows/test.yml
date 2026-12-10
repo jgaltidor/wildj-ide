@@ -7,7 +7,7 @@
 #
 # Five jobs, in parallel:
 # - verify: mvn verify (the bundles, the core tests, the UI tests in a
-#   virtual display, the update site).
+#   virtual display, the jdt.ls bundle's tests, the update site).
 # - libraries (...): mvn verify -Plibraries (the paper's five libraries and
 #   wildj's Java 8+ libraries as Eclipse projects: the edits equal the command
 #   line's, no new build errors), in four jobs: NewerLibrariesTest split by
@@ -65,7 +65,7 @@ jobs:
             while read -r file; do
               case "$file" in
                 *.md) ;;
-                bundles/*|features/*|releng/*|tests/*|examples/*|pom.xml|.github/workflows/test.yml) code=true ;;
+                bundles/*|features/*|releng/*|tests/*|examples/*|pom.xml|.mvn/*|.github/workflows/test.yml) code=true ;;
               esac
             done < <(git diff --name-only "$BASE" HEAD)
           fi
@@ -193,6 +193,7 @@ jobs:
           wildj/scripts/check-no-skipped-tests.sh wildj-ide/tests/io.github.jgaltidor.wildj.ide.core.tests/target/surefire-reports
           if [ "${{ matrix.job }}" = verify ]; then
             wildj/scripts/check-no-skipped-tests.sh wildj-ide/tests/io.github.jgaltidor.wildj.ide.ui.tests/target/surefire-reports
+            wildj/scripts/check-no-skipped-tests.sh wildj-ide/tests/io.github.jgaltidor.wildj.ide.jdtls.tests/target/surefire-reports
           fi
 
       - name: Upload test reports

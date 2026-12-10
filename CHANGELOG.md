@@ -4,6 +4,9 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Added
+- The jdt.ls bundle (`io.github.jgaltidor.wildj.ide.jdtls`), the Java side of the coming VS Code extension (Phase 6a): it adds the command `wildj.generalizeTypes` to the Eclipse JDT Language Server, which analyzes a selection (files, packages, source folders, a project, or the declaration at a cursor) as Eclipse does and returns wildj's edits as an LSP `WorkspaceEdit`, one change annotation per edit with its explanation, and the hash of each file's analyzed text. Built and tested against jdt.ls 1.61.0 (`jdtls.target`). Not in the Eclipse feature.
+
 ### Changed
 - CI's `ci` job passes when every other job passed or was skipped, and `main`'s ruleset requires it before a merge. Markdown-only changes now skip CI's jobs, not the whole workflow, so the check still reports.
 

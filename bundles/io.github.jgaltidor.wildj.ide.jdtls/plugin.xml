@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <!--
+     The command VS Code's extension (vscode/) runs through redhat.java's
+     java.execute.workspaceCommand: it analyzes a selection and returns
+     wildj's edits as an LSP WorkspaceEdit, without applying them.
+   -->
+   <extension point="org.eclipse.jdt.ls.core.delegateCommandHandler">
+      <delegateCommandHandler class="io.github.jgaltidor.wildj.ide.jdtls.GeneralizeTypesHandler">
+         <command id="wildj.generalizeTypes"/>
+      </delegateCommandHandler>
+   </extension>
+</plugin>

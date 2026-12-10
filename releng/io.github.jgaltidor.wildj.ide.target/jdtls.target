@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?pde version="3.8"?>
+<!--
+  The target platform of the jdt.ls bundle (bundles/io.github.jgaltidor.wildj.ide.jdtls)
+  and its tests: the Eclipse JDT Language Server, which VS Code's Java extension
+  (redhat.java) runs, pinned to its 1.61.0 milestone repository (JDT Core 3.47, as in
+  the main target), and wildj from Maven local, as in the main target. 1.61.0 is the
+  newest jdt.ls that runs on Java 21, which runs this build: from 1.62.0, some of its
+  bundles need Java 25 (redhat.java ships its own Java 25 to run them). The bundle
+  runs in newer jdt.ls too; vscode/'s end-to-end test runs it in the jdt.ls that
+  redhat.java ships.
+  The jdt.ls repository holds jdt.ls's own bundles with every bundle it runs on (JDT,
+  LTK, Gson), and JUnit 5 for the tests. The core bundle, which the jdt.ls
+  bundle requires, resolves against it too.
+-->
+<target name="wildj-ide-jdtls" sequenceNumber="1">
+  <locations>
+    <location includeAllPlatforms="false" includeConfigurePhase="true" includeMode="planner" includeSource="true" type="InstallableUnit">
+      <repository location="https://download.eclipse.org/jdtls/milestones/1.61.0/repository/"/>
+      <unit id="org.eclipse.jdt.ls.core" version="0.0.0"/>
+      <unit id="org.eclipse.jdt.launching" version="0.0.0"/>
+      <unit id="org.eclipse.equinox.launcher" version="0.0.0"/>
+      <unit id="junit-jupiter-api" version="0.0.0"/>
+      <unit id="junit-jupiter-engine" version="0.0.0"/>
+      <unit id="junit-platform-launcher" version="0.0.0"/>
+    </location>
+    <location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="true" missingManifest="error" type="Maven">
+      <dependencies>
+        <dependency>
+          <groupId>io.github.jgaltidor</groupId>
+          <artifactId>wildj</artifactId>
+          <version>1.1.0</version>
+          <type>jar</type>
+        </dependency>
+      </dependencies>
+    </location>
+    <!-- Tycho's JUnit 5 runner also needs JUnit's suite bundles, which the jdt.ls repository lacks:
+         from Maven Central, in the version of the jdt.ls repository's JUnit. -->
+    <location includeDependencyDepth="none" includeDependencyScopes="compile" includeSource="false" missingManifest="error" type="Maven">
+      <dependencies>
+        <dependency>
+          <groupId>org.junit.platform</groupId>
+          <artifactId>junit-platform-suite-api</artifactId>
+          <version>1.14.4</version>
+          <type>jar</type>
+        </dependency>
+        <dependency>
+          <groupId>org.junit.platform</groupId>
+          <artifactId>junit-platform-suite-engine</artifactId>
+          <version>1.14.4</version>
+          <type>jar</type>
+        </dependency>
+        <dependency>
+          <groupId>org.junit.platform</groupId>
+          <artifactId>junit-platform-suite-commons</artifactId>
+          <version>1.14.4</version>
+          <type>jar</type>
+        </dependency>
+      </dependencies>
+    </location>
+  </locations>
+  <targetJRE path="org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/JavaSE-21"/>
+</target>

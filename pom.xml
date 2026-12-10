@@ -30,6 +30,7 @@
     <tests.excludedGroups>libraries</tests.excludedGroups>
     <tests.groups></tests.groups>
     <ui.tests.skip>false</ui.tests.skip>
+    <jdtls.tests.skip>false</jdtls.tests.skip>
     <!-- Each build's time (UTC), not Maven's fixed 1980 default: Tycho's qualifiers come from it (below). -->
     <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
     <project.build.outputTimestamp>${maven.build.timestamp}</project.build.outputTimestamp>
@@ -41,6 +42,9 @@
     <module>bundles/io.github.jgaltidor.wildj.ide.ui</module>
     <module>tests/io.github.jgaltidor.wildj.ide.core.tests</module>
     <module>tests/io.github.jgaltidor.wildj.ide.ui.tests</module>
+    <!-- VS Code: the jdt.ls bundle and its tests, built against jdt.ls (jdtls.target); not in the feature. -->
+    <module>bundles/io.github.jgaltidor.wildj.ide.jdtls</module>
+    <module>tests/io.github.jgaltidor.wildj.ide.jdtls.tests</module>
     <module>features/io.github.jgaltidor.wildj.ide.feature</module>
     <module>releng/io.github.jgaltidor.wildj.ide.site</module>
   </modules>
@@ -122,7 +126,7 @@
   <profiles>
     <!--
       mvn verify -Plibraries (with JDK7_RT set): only the core tests tagged
-      libraries, which import the paper's libraries; no UI tests.
+      libraries, which import the paper's libraries; no UI or jdt.ls tests.
     -->
     <profile>
       <id>libraries</id>
@@ -130,6 +134,7 @@
         <tests.excludedGroups></tests.excludedGroups>
         <tests.groups>libraries</tests.groups>
         <ui.tests.skip>true</ui.tests.skip>
+        <jdtls.tests.skip>true</jdtls.tests.skip>
       </properties>
     </profile>
     <!--
