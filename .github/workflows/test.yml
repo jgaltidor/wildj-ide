@@ -5,7 +5,7 @@
 # The wildj branch with the same name as this one is used if there is one
 # (for a change made in both repositories), else wildj's main.
 #
-# Five jobs, in parallel:
+# Six jobs, in parallel:
 # - verify: mvn verify (the bundles, the core tests, the UI tests in a
 #   virtual display, the jdt.ls bundle's tests, the update site).
 # - libraries (...): mvn verify -Plibraries (the paper's five libraries and
@@ -16,6 +16,10 @@
 #   new one runs without a change here.
 # Each fails if a test was skipped (wildj's scripts/check-no-skipped-tests.sh):
 # tests skip when JDK7_RT, JDK8_HOME or the libraries are missing.
+# - vscode: the VS Code extension (vscode/): the jdtls and core bundles built
+#   with Maven, the unit tests, the end-to-end test (VS Code with redhat.java
+#   on the sample project, in a virtual display), and the .vsix, uploaded as
+#   the artifact "vsix". Nothing is published.
 #
 # Every pull request and push to main runs the workflow, but its jobs run
 # only when the change touches something the build or the tests read (the
@@ -65,7 +69,7 @@ jobs:
             while read -r file; do
               case "$file" in
                 *.md) ;;
-                bundles/*|features/*|releng/*|tests/*|examples/*|pom.xml|.mvn/*|.github/workflows/test.yml) code=true ;;
+                bundles/*|features/*|releng/*|tests/*|examples/*|vscode/*|pom.xml|.mvn/*|.github/workflows/test.yml) code=true ;;
               esac
             done < <(git diff --name-only "$BASE" HEAD)
           fi
@@ -203,11 +207,93 @@ jobs:
           name: test-reports-${{ matrix.job }}${{ matrix.shard && format('-{0}', matrix.shard) || '' }}
           path: wildj-ide/tests/*/target/surefire-reports
 
+  vscode:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: wildj-ide
+
+      - name: Choose the wildj branch
+        id: wildj
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/jgaltidor/wildj.git "$BRANCH" >/dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        with:
+          repository: jgaltidor/wildj
+          ref: ${{ steps.wildj.outputs.ref }}
+          path: wildj
+          submodules: true
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: wildj-ide/**/pom.xml
+
+      - name: Cache Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('wildj/build.gradle', 'wildj/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Publish wildj to Maven local
+        working-directory: wildj
+        run: ./gradlew publishToMavenLocal
+
+      # The bundles the extension ships; their tests run in the verify job.
+      - name: Build the jdtls and core bundles
+        working-directory: wildj-ide
+        run: >-
+          mvn -B package -DskipTests
+          -pl releng/io.github.jgaltidor.wildj.ide.target,bundles/io.github.jgaltidor.wildj.ide.core,bundles/io.github.jgaltidor.wildj.ide.jdtls
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: wildj-ide/vscode/package-lock.json
+
+      - name: Unit tests
+        working-directory: wildj-ide/vscode
+        run: |
+          npm ci
+          npm test
+
+      # VS Code with redhat.java on the sample project; VS Code needs a display.
+      - name: End-to-end test
+        working-directory: wildj-ide/vscode
+        run: |
+          npm run copy-server
+          xvfb-run -a npm run test:e2e
+
+      - name: Package the .vsix
+        working-directory: wildj-ide/vscode
+        run: npm run package
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: wildj-ide/vscode/*.vsix
+
   # The check main's ruleset requires: it fails if any job failed or was
   # cancelled, and passes if each passed or was skipped.
   ci:
     if: always()
-    needs: [changes, test]
+    needs: [changes, test, vscode]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

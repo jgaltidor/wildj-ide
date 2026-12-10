@@ -1,6 +1,6 @@
 # Using the wildj plugin in Eclipse
 
-This guide installs the plugin into Eclipse and runs it on a small sample project, step by step.
+This guide installs the plugin into Eclipse and runs it on a small sample project, step by step. For VS Code, see [`vscode-guide.md`](vscode-guide.md).
 
 **What the plugin does.** It adds a refactoring, **Generalize Types with Wildcards**, to Eclipse's **Refactor** menus. You select a Java project, package, file, type or member and run it; it shows a preview of every wildcard it would add or generalize, with the reason each is safe, and applies them when you click **OK**. You can undo it as any Eclipse refactoring.
 

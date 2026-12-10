@@ -9,10 +9,14 @@ How a version of the plugin reaches users: a PGP-signed p2 update site, served b
 
 ## Each release
 
-1. **Versions.** wildj's `build.gradle` (`version`), and the plugin's with `mvn org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version -DnewVersion=X.Y.Z-SNAPSHOT`, then the `Require-Bundle` ranges between the bundles and the wildj version in the three `.target` files. Move each repository's `[Unreleased]` CHANGELOG entries under `[X.Y.Z] - date`.
+1. **Versions.** wildj's `build.gradle` (`version`), and the plugin's with `mvn org.eclipse.tycho:tycho-versions-plugin:5.0.4:set-version -DnewVersion=X.Y.Z-SNAPSHOT`, then the `Require-Bundle` ranges between the bundles and the wildj version in the three `.target` files, and `vscode/package.json`'s `version` (X.Y.Z, without `-SNAPSHOT`: `npm run copy-server` refuses a mismatch). Move each repository's `[Unreleased]` CHANGELOG entries under `[X.Y.Z] - date`.
 2. **wildj:** `./gradlew build libraryTest` (with `JDK7_RT` and `JDK8_HOME`), then `./gradlew publishToMavenLocal`.
 3. **The plugin:** `mvn clean verify` and `mvn clean verify -Peclipse-2023-12`, each also with `-Plibraries`.
 4. **The signed site:** `mvn clean verify -Psign -Dgpg.keyname=<key ID>`. gpg asks for the passphrase. `unzip -p releng/io.github.jgaltidor.wildj.ide.site/target/repository/artifacts.jar artifacts.xml | grep -c pgp.signatures` should count every bundle and the feature.
 5. **Publish:** clone the site repository's `gh-pages`, run `scripts/publish-site.sh X.Y.Z <clone>` (it refuses an unsigned site or a version already there), review, commit and push `gh-pages`. Pages updates within a minute or two.
 6. **Check the install** in a clean Eclipse 2023-12 and the latest: **Help > Install New Software... > Add...**, the URL above. Two trust windows should open: **Trust Authorities**, for the site `https://jgaltidor.github.io` (its `*.github.io` certificate), then **Trust Artifacts**, with the signing key's fingerprint and no unsigned row (`docs/user-guide.md`, step 3, item 9, describes both: keep it current if the key changes). Then run the refactoring on `examples/sample-project` and take back its change (`git checkout examples/sample-project`). Eclipse's packages page offers the current release and, near a release date, its release candidates: either counts as the latest.
 7. **Tag** both repositories `vX.Y.Z` on the commits that built the site.
+
+## The VS Code extension
+
+Not published yet: publishing to the VS Code Marketplace and Open VSX is for later, the user's decision (roadmap, Phase 6). Until then, each CI run of the **test** workflow uploads the `.vsix` as the artifact **vsix**; or build it locally: `mvn package`, then `npm ci` and `npm run package` in `vscode/` ([`docs/vscode-guide.md`](docs/vscode-guide.md), step 2). Before a release with the extension: `npm test` and `npm run test:e2e` in `vscode/`, then install the `.vsix` into a clean VS Code and run both commands on `examples/sample-project`.
