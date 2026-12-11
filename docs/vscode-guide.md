@@ -28,7 +28,7 @@ In the paths below, `<wildj-ide>` is your copy of this repository, and `<wildj>`
 
 There are two ways to get it:
 
-- **From CI.** Each run of the **test** workflow on GitHub builds one. On the repository's **Actions** tab, open a passing run of **test** on `main`. Under **Artifacts** at the bottom, download **vsix**. It is a zip file: unzip it to get `wildj-1.1.3.vsix` (the version can differ).
+- **From CI.** Each run of the **test** workflow on GitHub builds one. On the repository's **Actions** tab, open a passing run of **test** on `main`. Under **Artifacts** at the bottom, download **vsix**. It is a zip file: unzip it to get `wildj-1.2.0.vsix` (the version can differ).
 - **A local build**, from your copy of this repository:
 
   ```
@@ -41,17 +41,17 @@ There are two ways to get it:
   npm run package
   ```
 
-  `mvn package` builds the bundles without running the tests. `npm run package` copies three bundles into `vscode/server/` (wildj, and the plugin's `core` and `jdtls` bundles), compiles the extension, and writes **`<wildj-ide>/vscode/wildj-1.1.3.vsix`**. It ends with `DONE  Packaged: ...wildj-1.1.3.vsix (11 files, ...)`.
+  `mvn package` builds the bundles without running the tests. `npm run package` copies three bundles into `vscode/server/` (wildj, and the plugin's `core` and `jdtls` bundles), compiles the extension, and writes **`<wildj-ide>/vscode/wildj-1.2.0.vsix`**. It ends with `DONE  Packaged: ...wildj-1.2.0.vsix (11 files, ...)`.
 
 ## 3. Install the extension
 
 1. In VS Code, open the **Extensions** view: **View > Extensions** (Cmd+Shift+X on macOS, Ctrl+Shift+X elsewhere).
 2. At the top of the view, click **...** (**Views and More Actions**), then **Install from VSIX...**.
-3. A file chooser opens. Select `wildj-1.1.3.vsix` and click **Install**.
+3. A file chooser opens. Select `wildj-1.2.0.vsix` and click **Install**.
 4. VS Code installs it, and **Language Support for Java(TM) by Red Hat** too if you don't have it. A notification says **Completed installing extension wildj from VSIX**.
 5. If a Java project was already open (the Java language server was running), reload the window, so that the language server loads wildj: open the Command Palette (**View > Command Palette...**, Cmd+Shift+P or Ctrl+Shift+P), type **Developer: Reload Window**, and press Return.
 
-From a terminal, `code --install-extension <path>/wildj-1.1.3.vsix` does the same as steps 1 to 4.
+From a terminal, `code --install-extension <path>/wildj-1.2.0.vsix` does the same as steps 1 to 4.
 
 To check: the **Extensions** view lists **wildj: Generalize Types with Wildcards** under **Installed**.
 
