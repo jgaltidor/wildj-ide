@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <rect x="4" y="4" width="152" height="152" rx="26" fill="#1f4e79"/>
+  <text x="80" y="81" text-anchor="middle" dominant-baseline="central"
+        font-family="Menlo, 'SF Mono', Consolas, 'DejaVu Sans Mono', monospace"
+        font-weight="bold" font-size="66" letter-spacing="-3">
+    <tspan fill="#ffffff">&lt;</tspan><tspan fill="#f2b632" dy="4">?</tspan><tspan fill="#ffffff" dy="-4">&gt;</tspan>
+  </text>
+</svg>

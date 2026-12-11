@@ -41,7 +41,7 @@ There are two ways to get it:
   npm run package
   ```
 
-  `mvn package` builds the bundles without running the tests. `npm run package` copies three bundles into `vscode/server/` (wildj, and the plugin's `core` and `jdtls` bundles), compiles the extension, and writes **`<wildj-ide>/vscode/wildj-1.2.0.vsix`**. It ends with `DONE  Packaged: ...wildj-1.2.0.vsix (11 files, ...)`.
+  `mvn package` builds the bundles without running the tests. `npm run package` copies three bundles into `vscode/server/` (wildj, and the plugin's `core` and `jdtls` bundles), compiles the extension, and writes **`<wildj-ide>/vscode/wildj-1.2.0.vsix`**. It ends with `DONE  Packaged: ...wildj-1.2.0.vsix (12 files, ...)`.
 
 ## 3. Install the extension
 
