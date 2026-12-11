@@ -1,6 +1,6 @@
 # Sample project
 
-A small Maven project (Java 11, no dependencies) to try the wildj plugin on. [`docs/user-guide.md`](../../docs/user-guide.md) walks through importing it into Eclipse and running the plugin. It isn't part of the plugin's build. `SampleProjectTest` (in `tests/io.github.jgaltidor.wildj.ide.core.tests`) checks that the plugin finds the edits described here.
+A small Maven project (Java 11, no dependencies) to try the wildj plugin on. [`docs/eclipse-guide.md`](../../docs/eclipse-guide.md) walks through importing it into Eclipse and running the plugin. It isn't part of the plugin's build. `SampleProjectTest` (in `tests/io.github.jgaltidor.wildj.ide.core.tests`) checks that the plugin finds the edits described here.
 
 ## What's in it
 
@@ -34,7 +34,7 @@ Two parameters keep their types:
 ## Trying it
 
 - In VS Code (the extension is on the VS Code Marketplace: search the Extensions view for **wildj**): [`docs/vscode-guide.md`](../../docs/vscode-guide.md), steps 4 and 5. **Generalize Types in Project with Wildcards** on `Shelter.java` previews the same 3 edits; **Generalize Types in Selection with Wildcards** with the cursor on `to` makes `move`'s edit alone. The extension's end-to-end test (`vscode/src/test/e2e`) checks both.
-- In Eclipse: [`docs/user-guide.md`](../../docs/user-guide.md), steps 4 and 5. **Refactor > Generalize Types in Project with Wildcards...** on the project previews the 3 edits in `Shelter.java`. In the Java editor, with the cursor on `to` in `move` (step 6, "One declaration"), **Refactor > Generalize Types in Selection with Wildcards...** makes `move`'s edit alone; on `from`, it says why `from` keeps its type.
+- In Eclipse: [`docs/eclipse-guide.md`](../../docs/eclipse-guide.md), steps 4 and 5. **Refactor > Generalize Types in Project with Wildcards...** on the project previews the 3 edits in `Shelter.java`. In the Java editor, with the cursor on `to` in `move` (step 6, "One declaration"), **Refactor > Generalize Types in Selection with Wildcards...** makes `move`'s edit alone; on `from`, it says why `from` keeps its type.
 - With wildj's command line, from this folder (`target/` is ignored by git):
 
   ```

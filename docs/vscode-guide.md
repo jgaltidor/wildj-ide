@@ -1,6 +1,6 @@
 # Using wildj in VS Code
 
-This guide installs the wildj extension into VS Code and runs it on the sample project, step by step. For Eclipse, see [`user-guide.md`](user-guide.md).
+This guide installs the wildj extension into VS Code and runs it on the sample project, step by step. For Eclipse, see [`eclipse-guide.md`](eclipse-guide.md).
 
 **What the extension does.** It adds two commands, **Generalize Types in Project with Wildcards** and **Generalize Types in Selection with Wildcards**. They add or generalize wildcards (`? extends`, `? super`, `?`) where that makes Java declarations more reusable without breaking compilation. The edits are the same as the Eclipse plugin's and wildj's command line's. VS Code's **Refactor Preview** shows every edit, with the reason it is safe, before anything changes.
 
