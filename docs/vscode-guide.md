@@ -4,12 +4,12 @@ This guide installs the wildj extension into VS Code and runs it on the sample p
 
 **What the extension does.** It adds two commands, **Generalize Types in Project with Wildcards** and **Generalize Types in Selection with Wildcards**. They add or generalize wildcards (`? extends`, `? super`, `?`) where that makes Java declarations more reusable without breaking compilation. The edits are the same as the Eclipse plugin's and wildj's command line's. VS Code's **Refactor Preview** shows every edit, with the reason it is safe, before anything changes.
 
-The extension isn't on the VS Code Marketplace or Open VSX yet. You install it from a `.vsix` file.
+The extension is on the VS Code Marketplace: [**wildj: Generalize Types with Wildcards**](https://marketplace.visualstudio.com/items?itemName=jgaltidor.wildj), published by John Altidor. It isn't on Open VSX (VSCodium and other editors built on VS Code) yet: there, install it from a `.vsix` file (step 2).
 
 Contents:
 1. [What you need](#1-what-you-need)
-2. [Get the .vsix file](#2-get-the-vsix-file)
-3. [Install the extension](#3-install-the-extension)
+2. [Install the extension](#2-install-the-extension)
+3. [Or install it from a .vsix file](#3-or-install-it-from-a-vsix-file)
 4. [Open the sample project](#4-open-the-sample-project)
 5. [Run the command](#5-run-the-command)
 6. [Undo it, and other ways to run it](#6-undo-it-and-other-ways-to-run-it)
@@ -22,11 +22,25 @@ In the paths below, `<wildj-ide>` is your copy of this repository, and `<wildj>`
 
 - **VS Code 1.88** or later (**Code > About Visual Studio Code** on macOS, **Help > About** elsewhere).
 - **Language Support for Java(TM) by Red Hat** (`redhat.java`). VS Code installs it with the extension if you don't have it. It brings its own Java to run the Java language server. Your projects still need a JDK to build, as usual.
-- Only to build the `.vsix` yourself: **JDK 21**, **Maven 3.9** or later, **Node.js 22** or later (`node -v`), and a clone of **wildj** next to this repository.
+- Only to build a `.vsix` yourself (step 3): **JDK 21**, **Maven 3.9** or later, **Node.js 22** or later (`node -v`), and a clone of **wildj** next to this repository.
 
-## 2. Get the .vsix file
+## 2. Install the extension
 
-There are two ways to get it:
+1. In VS Code, open the **Extensions** view: **View > Extensions** (Cmd+Shift+X on macOS, Ctrl+Shift+X elsewhere).
+2. In the search box at the top of the view, type **wildj**.
+3. Click **wildj: Generalize Types with Wildcards**, by **John Altidor** (its icon is `<?>` in white and amber on dark blue). Its page opens.
+4. Click **Install**. VS Code installs it, and **Language Support for Java(TM) by Red Hat** too if you don't have it.
+5. If a Java project was already open (the Java language server was running), reload the window, so that the language server loads wildj: open the Command Palette (**View > Command Palette...**, Cmd+Shift+P or Ctrl+Shift+P), type **Developer: Reload Window**, and press Return.
+
+From a terminal, `code --install-extension jgaltidor.wildj` does the same as steps 1 to 4. You can also click **Install** on the extension's [Marketplace page](https://marketplace.visualstudio.com/items?itemName=jgaltidor.wildj).
+
+To check: the **Extensions** view lists **wildj: Generalize Types with Wildcards** under **Installed**. Go on to step 4.
+
+## 3. Or install it from a .vsix file
+
+Skip this step if you installed the extension in step 2. A `.vsix` file is for an editor without the VS Code Marketplace (such as VSCodium), or to try a version that isn't released yet.
+
+**Get the file**, in one of these ways:
 
 - **From CI.** Each run of the **test** workflow on GitHub builds one. On the repository's **Actions** tab, open a passing run of **test** on `main`. Under **Artifacts** at the bottom, download **vsix**. It is a zip file: unzip it to get `wildj-1.2.0.vsix` (the version can differ).
 - **A local build**, from your copy of this repository:
@@ -43,17 +57,15 @@ There are two ways to get it:
 
   `mvn package` builds the bundles without running the tests. `npm run package` copies three bundles into `vscode/server/` (wildj, and the plugin's `core` and `jdtls` bundles), compiles the extension, and writes **`<wildj-ide>/vscode/wildj-1.2.0.vsix`**. It ends with `DONE  Packaged: ...wildj-1.2.0.vsix (12 files, ...)`.
 
-## 3. Install the extension
+**Install it:**
 
 1. In VS Code, open the **Extensions** view: **View > Extensions** (Cmd+Shift+X on macOS, Ctrl+Shift+X elsewhere).
 2. At the top of the view, click **...** (**Views and More Actions**), then **Install from VSIX...**.
 3. A file chooser opens. Select `wildj-1.2.0.vsix` and click **Install**.
 4. VS Code installs it, and **Language Support for Java(TM) by Red Hat** too if you don't have it. A notification says **Completed installing extension wildj from VSIX**.
-5. If a Java project was already open (the Java language server was running), reload the window, so that the language server loads wildj: open the Command Palette (**View > Command Palette...**, Cmd+Shift+P or Ctrl+Shift+P), type **Developer: Reload Window**, and press Return.
+5. If a Java project was already open, run **Developer: Reload Window**, as in step 2.
 
 From a terminal, `code --install-extension <path>/wildj-1.2.0.vsix` does the same as steps 1 to 4.
-
-To check: the **Extensions** view lists **wildj: Generalize Types with Wildcards** under **Installed**.
 
 ## 4. Open the sample project
 
@@ -101,5 +113,5 @@ Each run is logged in the **Output** panel (**View > Output**, then **wildj** in
 
 ## 8. Update or uninstall the extension
 
-- **Update**: install the new `.vsix` as in step 3. VS Code replaces the installed version, and asks to restart the extensions. Then run **Developer: Reload Window**, so that the Java language server loads the new bundles.
+- **Update**: VS Code updates extensions from the Marketplace by itself (unless you turned off **Extensions: Auto Update**), or shows **Update** on the extension in the **Extensions** view. From a `.vsix`, install the new file as in step 3; VS Code replaces the installed version. Either way, it asks to restart the extensions: then run **Developer: Reload Window**, so that the Java language server loads the new bundles.
 - **Uninstall**: in the **Extensions** view, click the gear next to **wildj: Generalize Types with Wildcards** and choose **Uninstall**, then reload the window. **Language Support for Java(TM) by Red Hat** stays installed.
