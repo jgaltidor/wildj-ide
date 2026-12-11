@@ -4,6 +4,9 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+- The VS Code extension is on the VS Code Marketplace (`jgaltidor.wildj`, 1.2.0). `docs/vscode-guide.md` installs it from there, with a `.vsix` as the other way; README, `RELEASING.md` (how it was published: the publisher page's upload) and the roadmap say so.
+
 ## [1.2.0] - 2026-12-10
 
 The first version for VS Code, as a `.vsix` for the VS Code Marketplace and Open VSX. **No change for Eclipse:** the feature's bundles are the same as 1.1.2's, so the Eclipse update site and the Eclipse Marketplace listing stay at 1.1.2 (`RELEASING.md`, "Which parts a release publishes").
