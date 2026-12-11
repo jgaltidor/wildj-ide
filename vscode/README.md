@@ -13,6 +13,7 @@ The analysis is [wildj](https://github.com/jgaltidor/wildj)'s, the same as in th
 
 ## Requirements
 
+- **VS Code 1.88** or later.
 - **Language Support for Java(TM) by Red Hat** (`redhat.java`), which VS Code installs with this extension. Its Java language server must be in standard mode, not lightweight mode.
 - A Java project that the Java language server has imported (Maven, Gradle, or a folder of Java files). wildj refactors the features of Java 7 and older well, in projects at any source level up to 11. It gives up rewrites that involve newer features.
 

@@ -5,6 +5,8 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 ## [Unreleased]
 
 ### Changed
+- README: an intro with an example, then parallel **Eclipse** and **VS Code** sections (requirements, install, use, uninstall, a link to each IDE's guide), shared limits, and links for contributors. Building from source moved to `DEVELOPMENT.md`, section 5. `docs/user-guide.md` is now `docs/eclipse-guide.md`, to match `docs/vscode-guide.md`.
+- Stale docs brought up to date: `DEVELOPMENT.md` (the extension is on the VS Code Marketplace; the feature needs JDT Core 3.36; wildj's bundle version is 1.1.0), the roadmap (the test bundles in its layout, the editor's Refactor submenu since 1.1.2, the Eclipse releases through 1.1.2, the VS Code Marketplace, CI's `vscode` job), the pull request template's CI jobs, `RELEASING.md`'s intro (VS Code too), and the extension's README (VS Code 1.88 or later).
 - The VS Code extension is on the VS Code Marketplace (`jgaltidor.wildj`, 1.2.0). `docs/vscode-guide.md` installs it from there, with a `.vsix` as the other way; README, `RELEASING.md` (how it was published: the publisher page's upload) and the roadmap say so.
 
 ## [1.2.0] - 2026-12-10
