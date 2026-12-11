@@ -2,6 +2,9 @@ package io.github.jgaltidor.wildj.ide.core.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import java.nio.file.Path;
@@ -11,6 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 import org.junit.jupiter.api.Test;
@@ -176,6 +181,74 @@ class EcjCheckTest {
         assertEquals(1, result.ecjErrors().size(), result.ecjErrors()::toString);
         assertEquals("Caller.java", result.ecjErrors().get(0).file().getFileName().toString());
         DependentProjectsTest.assertCompilesAfter(result, project);
+    }
+
+    /**
+     * An error the edits add on a line that already had an error of the same
+     * kind is new: errors are counted per file, line and kind, not only
+     * matched (issue #47). Here {@code p} can't change ({@code q} is
+     * invariant), and a forced rewrite of it adds a type mismatch next to the
+     * line's existing one.
+     */
+    @Test
+    void aSecondErrorOfAKindOnALineIsNew() throws Exception {
+        IJavaProject project = TestProjects.create("ecj-same-line", "11", Map.of(
+                "ecj/Same.java", """
+                        package ecj;
+
+                        import java.util.List;
+
+                        public class Same {
+                            void m(List<Number> p) {
+                                String s = 1; List<Number> q = p; q.add(1);
+                            }
+                        }
+                        """));
+
+        WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(project), false, null,
+                beforeNestedInferenceRule("ecj.Same.m",
+                        new Added("Same.java", "List<Number>", 0, "List<? extends Number>")));
+
+        assertEquals(List.of(), result.edits());
+        assertEquals(List.of("ecj.Same.m"), result.excluded());
+        assertEquals(1, result.ecjErrors().size(), result.ecjErrors()::toString);
+        assertEquals(7, result.ecjErrors().get(0).line());
+        assertTrue(result.ecjErrors().get(0).message().contains("List<capture#"), result.ecjErrors()::toString);
+    }
+
+    /**
+     * Edits to a file whose text couldn't be read when it was analyzed can't
+     * be checked: the analysis fails with a message saying so (issue #47; it
+     * failed with a NullPointerException), and nothing is changed.
+     */
+    @Test
+    void editsToAFileThatCouldntBeReadFailWithAMessage() throws Exception {
+        IJavaProject project = TestProjects.create("ecj-unreadable", "11", WorkspaceAnalysisTest.COVARIANT_SOURCE);
+        WorkspaceAnalysis.Rewriter unreadable = (batch, options, progress) -> {
+            List<Edit> edits = new ArrayList<>();
+            try {
+                for (Map.Entry<Path, ICompilationUnit> entry : batch.units().entrySet()) {
+                    String text = entry.getValue().getSource();
+                    int at = text.indexOf("Source<String>");
+                    if (at >= 0) {
+                        entry.getValue().getResource().delete(true, null);
+                        edits.add(new Edit(entry.getKey(), at, "Source<String>".length(), "Source<String>",
+                                "Source<? extends String>", "added by the test"));
+                    }
+                }
+            } catch (CoreException e) {
+                throw new IllegalStateException(e);
+            }
+            RewriteResult result = WorkspaceAnalysis.WILDJ.rewrite(batch, options, progress);
+            for (Edit e : edits) {
+                assertNull(batch.analyzedText(e.file()), "the deleted file's text can't be read");
+            }
+            return new RewriteResult(edits, result.problems());
+        };
+
+        CoreException e = assertThrows(CoreException.class,
+                () -> WorkspaceAnalysis.rewrite(Selection.of(project), false, null, unreadable));
+        assertTrue(e.getMessage().contains("Use.java couldn't be read"), e::getMessage);
     }
 
     /**
