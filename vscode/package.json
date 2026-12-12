@@ -2,7 +2,7 @@
   "name": "wildj",
   "displayName": "wildj: Generalize Types with Wildcards",
   "description": "Adds or generalizes use-site wildcards (? extends, ? super, ?) in Java code, where that makes it more reusable without breaking compilation, with a preview of every edit.",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "publisher": "jgaltidor",
   "icon": "images/icon.png",
   "galleryBanner": {

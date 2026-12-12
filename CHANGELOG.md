@@ -4,7 +4,12 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-11
+
+For both IDEs: wildj 1.1.1, with two unsafe rewrites fixed, and the fixes from a review of the whole plugin. The Eclipse update site and the Eclipse Marketplace listing move from 1.1.2 to 1.2.1. The VS Code extension is also on Open VSX (`jgaltidor.wildj`, for VSCodium and other editors built on VS Code); Open VSX held back 1.2.0, uploaded before its namespace claim was granted.
+
 ### Fixed
+- wildj 1.1.1 (VarJ 1.0.1's unsafe rewrites 17 and 18): a field passed as an enum constant's argument, `ONE(x)`, or as an argument of `new C(x) { ... }` could be generalized past what the constructor accepts, and the code then didn't compile. The bundles require wildj 1.1.1 or later.
 - Eclipse's compiler check could miss an error the edits add, on a line that already had an error of the same kind: errors are now counted per file, line and kind, not only matched (#47).
 - A file whose text couldn't be read when it was analyzed made the refactoring fail with "failed unexpectedly" (a `NullPointerException`); it now fails with a message naming the file. Nothing is changed, as before (#47).
 - A refactoring history entry with an argument this version doesn't take, or without an element, no longer fails when the history is read; running it again is refused with a message (#47).
@@ -15,6 +20,7 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ### Changed
 - VS Code: the message for a file that "changed after it was analyzed" says what to do when it happens again with no change: VS Code and the Java language server read the file with different encodings (#47).
+- On Open VSX (https://open-vsx.org/extension/jgaltidor/wildj). `docs/vscode-guide.md`, the README, `RELEASING.md`, `DEVELOPMENT.md` and the roadmap say so.
 - `RELEASING.md`: how to publish to Open VSX, claiming the namespace first. Before the claim is granted, Open VSX can hold back a version of an extension that is also on the VS Code Marketplace, and that version can't be uploaded again.
 - README: an intro with an example, then parallel **Eclipse** and **VS Code** sections (requirements, install, use, uninstall, a link to each IDE's guide), shared limits, and links for contributors. Building from source moved to `DEVELOPMENT.md`, section 5. `docs/user-guide.md` is now `docs/eclipse-guide.md`, to match `docs/vscode-guide.md`.
 - Stale docs brought up to date: `DEVELOPMENT.md` (the extension is on the VS Code Marketplace; the feature needs JDT Core 3.36; wildj's bundle version is 1.1.0), the roadmap (the test bundles in its layout, the editor's Refactor submenu since 1.1.2, the Eclipse releases through 1.1.2, the VS Code Marketplace, CI's `vscode` job), the pull request template's CI jobs, `RELEASING.md`'s intro (VS Code too), and the extension's README (VS Code 1.88 or later).
