@@ -4,6 +4,10 @@ All notable changes to wildj-ide are listed here. The format follows [Keep a Cha
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: the Eclipse guide's troubleshooting explains why installing the release in an Eclipse that once had a local build asks to trust `io.github.jgaltidor.wildj` 1.1.1 as unsigned, and how to clear that with p2's cleanup; step 3 says each trust window asks once per Eclipse; `RELEASING.md`'s install check uses an Eclipse that never had a local build.
+
 ## [1.2.1] - 2026-12-11
 
 For both IDEs: wildj 1.1.1, with two unsafe rewrites fixed, and the fixes from a review of the whole plugin. The Eclipse update site and the Eclipse Marketplace listing move from 1.1.2 to 1.2.1. The VS Code extension is also on Open VSX (`jgaltidor.wildj`, for VSCodium and other editors built on VS Code); Open VSX held back 1.2.0, uploaded before its namespace claim was granted.
