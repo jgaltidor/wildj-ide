@@ -2,7 +2,7 @@
 
 IDE plugins that refactor Java generics by inferring wildcards: they add or generalize use-site wildcards (`? extends`, `? super`, `?`) where that makes declarations more reusable without breaking compilation. There are two, built from this repository, which give the same edits:
 
-- **[Eclipse](#eclipse)**: a plugin, version 1.1.2, from its signed update site or the [Eclipse Marketplace](https://marketplace.eclipse.org/content/wildj).
+- **[Eclipse](#eclipse)**: a plugin, version 1.2.1, from its signed update site or the [Eclipse Marketplace](https://marketplace.eclipse.org/content/wildj).
 - **[VS Code](#vs-code)**: an extension, version 1.2.1, from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=jgaltidor.wildj) and [Open VSX](https://open-vsx.org/extension/jgaltidor/wildj).
 
 For example, in the sample project ([`examples/sample-project`](examples/sample-project)), a method that only reads animals from a `Source` gets a wildcard, so it also accepts a `Source<Cat>`:
@@ -73,7 +73,7 @@ From a terminal, `code --install-extension jgaltidor.wildj` does the same. In VS
 These hold in both IDEs.
 
 - **Java 7 features are what it refactors well.** Near newer features (lambdas, method references, `var`, records, patterns, switch expressions) it gives up rewrites instead of risking a compile error, so on modern code it finds fewer rewrites than it could. Precise rules for those features come later.
-- **It sees only the workspace.** It checks the uses of a declaration in the selected project and the open workspace projects that depend on it. If code outside the workspace, or in a closed project, compiles against the project's public API, a changed public signature can break that code.
+- **It sees only the workspace.** It checks the uses of a declaration in the selected project and the open workspace projects that depend on it. If code outside the workspace compiles against the project's public API, a changed public signature can break that code. Closed projects aren't analyzed either: in Eclipse, a warning names those that depend on the selected project, so you can open them first.
 - **Compile errors can hide uses.** If the projects have compile errors, it lists them before the preview: **Continue** shows the preview anyway, **Cancel** lets you fix them first.
 - **Large projects take time:** about 30 seconds for Guava 33 (610 files), a few seconds for most projects.
 

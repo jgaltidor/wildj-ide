@@ -90,7 +90,7 @@ It listed `202609091000`, so the target platform uses `https://download.eclipse.
 `releng/io.github.jgaltidor.wildj.ide.target/io.github.jgaltidor.wildj.ide.target.target` (the file must have the module's name) has two *locations*:
 
 1. **An InstallableUnit location**: the Eclipse release's p2 repository and the units wanted from it, `org.eclipse.platform.feature.group` and `org.eclipse.jdt.feature.group` (a feature's p2 unit is its ID plus `.feature.group`). `includeMode="planner"` pulls in what they depend on; `version="0.0.0"` means the latest in that repository.
-2. **A Maven location**: `io.github.jgaltidor:wildj:1.1.0`, read through Maven's repositories, Maven local first. `includeDependencyDepth="none"` takes wildj alone: its POM lists JDT and JCommander as dependencies, but the plugin must use the IDE's JDT, and JCommander is only for wildj's command line. `missingManifest="error"` fails the build if the jar isn't a bundle.
+2. **A Maven location**: `io.github.jgaltidor:wildj:1.1.1`, read through Maven's repositories, Maven local first. `includeDependencyDepth="none"` takes wildj alone: its POM lists JDT and JCommander as dependencies, but the plugin must use the IDE's JDT, and JCommander is only for wildj's command line. `missingManifest="error"` fails the build if the jar isn't a bundle.
 
 Its module's `pom.xml` is only `<packaging>eclipse-target-definition</packaging>`.
 
@@ -336,7 +336,7 @@ The builds hit these problems. Each is typical.
 | Phase 6b: on macOS, an edit to a document changed after the analysis was applied anyway, to the file on disk | jdt.ls names files by their real path, `/private/var/...`, while VS Code's workspace folder was `/var/...` (a link, as `os.tmpdir()` is on macOS): the extension read and edited a second copy of the file, not the open document. | `fileUri` in `extension.ts` puts a path under a workspace folder's real path back under the folder as VS Code names it; the end-to-end test keeps the linked folder, so it covers this on macOS. |
 | Bundle versions ended in `198002010000` | Tycho's default qualifier here was a fixed, reproducible time. Eclipse would then never see a new build as an update. | First the `jgit` timestamp provider: the qualifier was the last commit's time. But with uncommitted changes it fell back to the fixed time, and a branch whose last commit is older than the installed build's built an older version, which Eclipse refused ("a newer version is already installed"). Now the qualifier is the build's time (step 3). |
 
-One more thing to know: wildj's bundle has the same version in every build (`1.1.0` today, from Gradle, with no qualifier; `0.1.0.SNAPSHOT` before 1.0.0, as in step 10's output), so installing a new build as an update keeps the installed wildj. After a wildj change, uninstall the feature first (Eclipse guide, step 8), until wildj's bundle gets a qualifier or a release version.
+One more thing to know: wildj's bundle has the same version in every build (`1.1.1` today, from Gradle, with no qualifier; `0.1.0.SNAPSHOT` before 1.0.0, as in step 10's output), so installing a new build as an update keeps the installed wildj. After a wildj change, uninstall the feature first (Eclipse guide, step 8), until wildj's bundle gets a qualifier or a release version.
 
 ## 8. Further reading
 
