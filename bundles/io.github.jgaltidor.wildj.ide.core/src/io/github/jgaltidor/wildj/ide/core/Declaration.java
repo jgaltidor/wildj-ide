@@ -148,20 +148,32 @@ public record Declaration(ICompilationUnit unit, int offset, List<String> names,
         return found[0];
     }
 
-    /** {@code Outer.Inner.method}, or {@code Outer.Inner} for a field or an initializer. */
+    /**
+     * {@code Outer.Inner.method}, or {@code Outer.Inner} for a field or an
+     * initializer. A member of an anonymous class is named by the member
+     * around the class; a local class by the method around it too
+     * ({@code Outer.run.Local.method}).
+     */
     private static String member(ASTNode node) {
         String method = null;
-        List<String> types = new ArrayList<>();
+        List<String> names = new ArrayList<>();
+        boolean inLocalClass = false;
         for (ASTNode n = node; n != null; n = n.getParent()) {
-            if (n instanceof MethodDeclaration m && method == null && types.isEmpty()) {
-                method = m.getName().getIdentifier();
+            if (n instanceof MethodDeclaration m) {
+                if (method == null && names.isEmpty()) {
+                    method = m.getName().getIdentifier();
+                } else if (inLocalClass) {
+                    names.add(0, m.getName().getIdentifier());
+                    inLocalClass = false;
+                }
             } else if (n instanceof AbstractTypeDeclaration t) {
-                types.add(0, t.getName().getIdentifier());
-            } else if (n.getNodeType() == ASTNode.ANONYMOUS_CLASS_DECLARATION && types.isEmpty()) {
+                names.add(0, t.getName().getIdentifier());
+                inLocalClass = t.isLocalTypeDeclaration();
+            } else if (n.getNodeType() == ASTNode.ANONYMOUS_CLASS_DECLARATION && names.isEmpty()) {
                 method = null; // a member of an anonymous class: name the member around the class
             }
         }
-        String type = String.join(".", types);
+        String type = String.join(".", names);
         return method == null ? type : type + "." + method;
     }
 }

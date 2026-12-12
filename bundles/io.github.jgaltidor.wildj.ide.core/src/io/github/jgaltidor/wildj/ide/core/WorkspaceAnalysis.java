@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,11 +14,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.SubMonitor;
+import org.eclipse.jdt.core.IClasspathEntry;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.IJavaProject;
@@ -90,10 +93,13 @@ public final class WorkspaceAnalysis {
      *                  its position (several variables declared together), with
      *                  why it can't be generalized if any batch says so; else
      *                  empty
+     * @param closed    the names of the closed projects that require one of
+     *                  {@code projects} ({@link #closedDependents}), sorted:
+     *                  they aren't analyzed
      */
     public record Result(List<Edit> edits, List<Problem> problems, Map<Path, ProjectSources> sources,
             List<IJavaProject> projects, List<String> excluded, int rounds, List<Problem> ecjErrors,
-            boolean gaveUp, List<SelectedDeclaration> selected) {
+            boolean gaveUp, List<SelectedDeclaration> selected, List<String> closed) {
 
         public Result {
             edits = List.copyOf(edits);
@@ -103,6 +109,7 @@ public final class WorkspaceAnalysis {
             excluded = List.copyOf(excluded);
             ecjErrors = List.copyOf(ecjErrors);
             selected = List.copyOf(selected);
+            closed = List.copyOf(closed);
         }
 
         /** The compilation unit an edit's or problem's file comes from, or null. */
@@ -161,7 +168,8 @@ public final class WorkspaceAnalysis {
         projects.add(project);
         projects.addAll(dependents);
         if (selection.empty()) {
-            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0, List.of(), false, List.of());
+            return new Result(List.of(), List.of(), Map.of(), projects, List.of(), 0, List.of(), false, List.of(),
+                    closedDependents(projects));
         }
 
         List<ProjectSources> batches = new ArrayList<>();
@@ -222,7 +230,8 @@ public final class WorkspaceAnalysis {
                 // No progress: a name doesn't select the declarations as wildj
                 // names them. Give up every edit rather than risk an unsound one.
                 return new Result(List.of(), problems(results), sources(batches), projects,
-                        List.copyOf(excluded), round, List.copyOf(ecjErrors), true, selected(results));
+                        List.copyOf(excluded), round, List.copyOf(ecjErrors), true, selected(results),
+                        closedDependents(projects));
             }
         }
     }
@@ -257,7 +266,7 @@ public final class WorkspaceAnalysis {
         List<Edit> sorted = new ArrayList<>(edits.values());
         sorted.sort(Comparator.comparing((Edit e) -> e.file().toString()).thenComparingInt(Edit::offset));
         return new Result(sorted, problems(results), sources(batches), projects, List.copyOf(excluded), rounds,
-                List.copyOf(ecjErrors), false, selected(results));
+                List.copyOf(ecjErrors), false, selected(results), closedDependents(projects));
     }
 
     /**
@@ -357,6 +366,51 @@ public final class WorkspaceAnalysis {
             }
         }
         return List.copyOf(found);
+    }
+
+    /**
+     * The closed projects of the workspace that require one of
+     * {@code projects}, directly or through other closed projects, by name,
+     * sorted. A closed project's Java model can't be read, so it isn't
+     * analyzed, and a rewrite it uses can keep it from compiling once it's
+     * reopened. Its {@code .classpath} is read from disk instead (JDT's
+     * {@link IJavaProject#readRawClasspath()} does for a closed project); a
+     * closed project without one isn't a Java project.
+     */
+    public static List<String> closedDependents(List<IJavaProject> projects) {
+        Set<String> analyzed = new HashSet<>();
+        projects.forEach(p -> analyzed.add(p.getElementName()));
+        Map<String, Set<String>> requires = new HashMap<>();
+        for (IProject p : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
+            if (!p.isOpen()) {
+                requires.put(p.getName(), requiredProjects(JavaCore.create(p)));
+            }
+        }
+        Set<String> found = new TreeSet<>();
+        for (boolean grew = true; grew;) {
+            grew = false;
+            for (Map.Entry<String, Set<String>> e : requires.entrySet()) {
+                if (!found.contains(e.getKey())
+                        && e.getValue().stream().anyMatch(n -> analyzed.contains(n) || found.contains(n))) {
+                    grew = found.add(e.getKey());
+                }
+            }
+        }
+        return List.copyOf(found);
+    }
+
+    /** The projects a project's {@code .classpath} names, as read from disk; none if it has none. */
+    private static Set<String> requiredProjects(IJavaProject project) {
+        IClasspathEntry[] entries = project.readRawClasspath();
+        Set<String> names = new HashSet<>();
+        if (entries != null) {
+            for (IClasspathEntry e : entries) {
+                if (e.getEntryKind() == IClasspathEntry.CPE_PROJECT) {
+                    names.add(e.getPath().lastSegment());
+                }
+            }
+        }
+        return names;
     }
 
     private static List<IJavaProject> javaProjects() throws JavaModelException {

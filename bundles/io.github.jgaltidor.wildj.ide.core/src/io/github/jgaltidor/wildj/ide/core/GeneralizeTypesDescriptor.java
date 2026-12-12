@@ -36,25 +36,27 @@ public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
 
     private final Map<String, String> arguments;
 
+    /** Why the arguments can't be run again, or null. */
+    private final String invalid;
+
     /**
-     * A descriptor as the refactoring history reads it back.
-     *
-     * @throws IllegalArgumentException if {@code arguments} has no element or
-     *                                  an argument this refactoring doesn't take
+     * A descriptor as the refactoring history reads it back. Arguments it
+     * can't run again (no element, or one this refactoring doesn't take, as
+     * from a later version) are kept, to show the entry, and
+     * {@link #createRefactoring} refuses them with a fatal error.
      */
     public GeneralizeTypesDescriptor(String project, String description, String comment,
             Map<String, String> arguments, int flags) {
         super(GeneralizeTypesRefactoring.ID, project, description, comment, flags);
         this.arguments = Collections.unmodifiableMap(new TreeMap<>(arguments));
-        if (!this.arguments.containsKey(ELEMENT + 1)) {
-            throw new IllegalArgumentException("no " + ELEMENT + "1 argument");
-        }
+        String why = this.arguments.containsKey(ELEMENT + 1) ? null : "it has no " + ELEMENT + "1 argument";
         for (String key : this.arguments.keySet()) {
-            if (!key.equals(BODIES) && !key.equals(CARET) && !key.equals(DECLARATION)
+            if (why == null && !key.equals(BODIES) && !key.equals(CARET) && !key.equals(DECLARATION)
                     && !key.matches(ELEMENT + "[1-9][0-9]*")) {
-                throw new IllegalArgumentException("unknown argument " + key);
+                why = "it has an argument this version doesn't take, " + key;
             }
         }
+        this.invalid = why;
     }
 
     /** The descriptor of {@code refactoring}, whose selection was accepted. */
@@ -108,11 +110,16 @@ public final class GeneralizeTypesDescriptor extends RefactoringDescriptor {
 
     /**
      * The refactoring this descriptor records, with the same elements and
-     * options; null, with a fatal error in {@code status}, if an element no
-     * longer exists.
+     * options; null, with a fatal error in {@code status}, if its arguments
+     * can't be run again or an element no longer exists.
      */
     @Override
     public Refactoring createRefactoring(RefactoringStatus status) {
+        if (invalid != null) {
+            status.addFatalError("This " + Changes.NAME + " entry of the refactoring history can't be run again: "
+                    + invalid + ". It may come from a later version of the plugin.");
+            return null;
+        }
         List<IJavaElement> elements = new ArrayList<>();
         for (int i = 1; arguments.containsKey(ELEMENT + i); i++) {
             IJavaElement e = JavaCore.create(arguments.get(ELEMENT + i));

@@ -149,6 +149,12 @@ public final class Changes {
                 status.addWarning(p.file().getFileName() + ":" + p.line() + ": " + p.message());
             }
         }
+        if (!result.closed().isEmpty()) {
+            status.addWarning("Closed projects that use " + result.projects().get(0).getElementName()
+                    + " weren't analyzed: " + String.join(", ", result.closed()) + ". A rewrite they use can keep"
+                    + " them from compiling once they're opened. To include them, open them and run the"
+                    + " refactoring again.");
+        }
         if (result.gaveUp()) {
             status.addWarning("wildj gave up every rewrite: excluding the declarations it couldn't make safe"
                     + " didn't help.");

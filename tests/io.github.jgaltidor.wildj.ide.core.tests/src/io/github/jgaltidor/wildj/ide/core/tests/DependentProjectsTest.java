@@ -8,6 +8,7 @@ import java.util.Map;
 
 import org.eclipse.jdt.core.IJavaProject;
 import org.eclipse.ltk.core.refactoring.Change;
+import org.eclipse.ltk.core.refactoring.RefactoringStatus;
 import org.junit.jupiter.api.Test;
 
 import io.github.jgaltidor.wildj.ide.core.Changes;
@@ -128,6 +129,41 @@ class DependentProjectsTest {
 
         assertEquals(List.of(b, c), WorkspaceAnalysis.dependents(a));
         assertEquals(List.of(c), WorkspaceAnalysis.dependents(b));
+    }
+
+    /**
+     * A closed project's Java model can't be read, so it isn't analyzed: the
+     * closed projects that require the selection's project, directly, through
+     * an analyzed project, or through another closed one, are named in a
+     * warning (issue #47). An open project and a closed one that doesn't
+     * require it aren't.
+     */
+    @Test
+    void closedDependentsAreNamedInAWarning() throws Exception {
+        IJavaProject lib = TestProjects.create("closed-lib", "11", library("closedlib"));
+        IJavaProject app = TestProjects.create("closed-app", "11", client("closedapp", "closedlib"), lib);
+        IJavaProject direct = TestProjects.create("closed-direct", "11", Map.of(), lib);
+        IJavaProject throughApp = TestProjects.create("closed-through-app", "11", Map.of(), app);
+        IJavaProject throughClosed = TestProjects.create("closed-through-closed", "11", Map.of(), direct);
+        IJavaProject unrelated = TestProjects.create("closed-unrelated", "11", Map.of());
+        for (IJavaProject p : List.of(direct, throughApp, throughClosed, unrelated)) {
+            p.getProject().close(null);
+        }
+        try {
+            WorkspaceAnalysis.Result result = WorkspaceAnalysis.rewrite(Selection.of(lib), false, null);
+
+            assertEquals(List.of(lib, app), result.projects());
+            assertEquals(List.of("closed-direct", "closed-through-app", "closed-through-closed"), result.closed());
+            RefactoringStatus status = Changes.status(result);
+            assertEquals(RefactoringStatus.WARNING, status.getSeverity());
+            assertTrue(status.getEntryWithHighestSeverity().getMessage().startsWith(
+                    "Closed projects that use closed-lib weren't analyzed: closed-direct, closed-through-app,"
+                    + " closed-through-closed."), status::toString);
+        } finally {
+            for (IJavaProject p : List.of(direct, throughApp, throughClosed, unrelated)) {
+                p.getProject().open(null);
+            }
+        }
     }
 
     /** The edits, the selected project's first. */

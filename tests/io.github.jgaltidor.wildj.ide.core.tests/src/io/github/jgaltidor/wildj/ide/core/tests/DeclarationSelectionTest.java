@@ -161,6 +161,37 @@ class DeclarationSelectionTest {
         assertEquals("`others` in `Cats.iterator`", Declaration.at(unit, OVERRIDE.indexOf("others")).describe());
     }
 
+    /**
+     * A member of a local class is named with the method around the class, as
+     * a member of an anonymous class is named by the member around it
+     * (issue #47: the method was left out).
+     */
+    @Test
+    void localAndAnonymousClassMembersNameTheMethodAroundThem() throws Exception {
+        String source = """
+                package l;
+
+                import java.util.List;
+
+                public class Outer {
+                    void run() {
+                        class Local {
+                            int size(List<String> local) { return local.size(); }
+                        }
+                        Runnable r = new Runnable() {
+                            public void run() { }
+                            int size(List<String> anonymous) { return anonymous.size(); }
+                        };
+                    }
+                }
+                """;
+        IJavaProject project = TestProjects.create("declaration-selection-local", "11", Map.of("l/Outer.java", source));
+        ICompilationUnit unit = project.findType("l.Outer").getCompilationUnit();
+        assertEquals("`local` in `Outer.run.Local.size`",
+                Declaration.at(unit, source.indexOf("local)")).describe());
+        assertEquals("`anonymous` in `Outer.run`", Declaration.at(unit, source.indexOf("anonymous)")).describe());
+    }
+
     @Test
     void theHistoryRecordsTheDeclarationAndRunsItAgain() throws Exception {
         int caret = at("to) {", 0);

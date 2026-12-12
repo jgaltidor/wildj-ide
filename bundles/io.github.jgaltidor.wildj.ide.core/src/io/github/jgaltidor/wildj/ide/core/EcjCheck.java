@@ -4,12 +4,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.SubMonitor;
 import org.eclipse.jdt.core.ICompilationUnit;
 import org.eclipse.jdt.core.JavaModelException;
@@ -38,8 +38,9 @@ final class EcjCheck {
     /**
      * A compile error. Its offset is in the text before the edits (an offset
      * inside an edit is the edit's start). Errors compare by file, line and
-     * kind: an error that was there before the edits, at the same line and of
-     * the same kind, isn't new even if its message now names the new types.
+     * kind ({@link #added}): an error that was there before the edits, at the
+     * same line and of the same kind, isn't new even if its message now names
+     * the new types. Edits never add or remove a line break, so lines match.
      */
     record Error(Path file, int line, int id, int offset, String message) {
         Key key() {
@@ -79,9 +80,18 @@ final class EcjCheck {
                 Path file = entry.getKey();
                 ICompilationUnit unit = entry.getValue();
                 if (byFile.containsKey(file)) {
+                    String analyzed = batch.analyzedText(file);
+                    if (analyzed == null) {
+                        // Its text couldn't be read when it was analyzed, so its
+                        // edits can't be applied to it (Changes refuses them too).
+                        throw new JavaModelException(new CoreException(Status.error(file.getFileName()
+                                + " couldn't be read, so its edits can't be checked with Eclipse's compiler;"
+                                + " nothing was changed. Check that the file exists and is readable,"
+                                + " and run the refactoring again.")));
+                    }
                     ICompilationUnit copy = unit.getWorkingCopy(owner, null);
                     workingCopies.add(copy);
-                    copy.getBuffer().setContents(apply(batch.analyzedText(file), byFile.get(file)));
+                    copy.getBuffer().setContents(apply(analyzed, byFile.get(file)));
                     unit = copy;
                 }
                 units.put(unit, file);
@@ -113,11 +123,24 @@ final class EcjCheck {
         }
     }
 
-    /** The errors of {@code after} that {@code before} doesn't have. */
+    /**
+     * The errors of {@code after} that {@code before} doesn't have, counted:
+     * with two errors of a kind at a line before the edits and three after,
+     * one of the three is new (the last, in ECJ's order).
+     */
     static List<Error> added(List<Error> before, List<Error> after) {
-        Set<Error.Key> old = new LinkedHashSet<>();
-        before.forEach(e -> old.add(e.key()));
-        return after.stream().filter(e -> !old.contains(e.key())).toList();
+        Map<Error.Key, Integer> old = new HashMap<>();
+        before.forEach(e -> old.merge(e.key(), 1, Integer::sum));
+        List<Error> added = new ArrayList<>();
+        for (Error e : after) {
+            int left = old.getOrDefault(e.key(), 0);
+            if (left > 0) {
+                old.put(e.key(), left - 1);
+            } else {
+                added.add(e);
+            }
+        }
+        return added;
     }
 
     /**

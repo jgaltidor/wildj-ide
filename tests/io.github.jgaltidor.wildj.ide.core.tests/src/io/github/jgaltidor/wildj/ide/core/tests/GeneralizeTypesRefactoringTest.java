@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -196,12 +195,23 @@ class GeneralizeTypesRefactoringTest {
         assertTrue(status.hasFatalError());
     }
 
+    /**
+     * A history entry without an element, or with an argument this version
+     * doesn't take (one from a later version), is read, and refused when run
+     * again (issue #47: reading it threw).
+     */
     @Test
     void aDescriptorNeedsAnElementAndKnownArguments() {
-        assertThrows(IllegalArgumentException.class, () -> new GeneralizeTypesDescriptor("p", "d", "c",
-                Map.of("bodies", "true"), RefactoringDescriptor.NONE));
-        assertThrows(IllegalArgumentException.class, () -> new GeneralizeTypesDescriptor("p", "d", "c",
-                Map.of("element1", "=p", "allPrivate", "true"), RefactoringDescriptor.NONE));
+        for (Map<String, String> arguments : List.of(Map.of("bodies", "true"),
+                Map.of("element1", "=p", "allPrivate", "true"))) {
+            GeneralizeTypesDescriptor descriptor = new GeneralizeTypesDescriptor("p", "d", "c", arguments,
+                    RefactoringDescriptor.NONE);
+            RefactoringStatus status = new RefactoringStatus();
+            assertNull(descriptor.createRefactoring(status));
+            assertTrue(status.hasFatalError());
+            assertTrue(status.getEntryWithHighestSeverity().getMessage().contains("can't be run again"),
+                    status::toString);
+        }
     }
 
     /** Performing the refactoring puts it in the workspace's refactoring history. */

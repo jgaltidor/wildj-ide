@@ -193,7 +193,10 @@ async function apply(response: Response, confirm: boolean): Promise<{ applied: b
         return {
             applied: false,
             error: `${changed.map(fileName).join(', ')} changed after ${changed.length === 1 ? 'it was' : 'they were'}`
-                + ' analyzed, so nothing was changed. Run the command again.',
+                + ' analyzed, so nothing was changed. Run the command again. If this happens again with no change'
+                + ' in between, VS Code and the Java language server may be reading the file with different'
+                + ' encodings: reopen it with its encoding (Reopen with Encoding, in the status bar), or save it'
+                + ' as UTF-8.',
         };
     }
     const edit = new vscode.WorkspaceEdit();
